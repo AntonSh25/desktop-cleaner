@@ -7,6 +7,12 @@ struct CleanupScheduleTests {
         let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? files.removeItem(at: directory) }
         let application = directory.appendingPathComponent("Пиксельный дед.app", isDirectory: true)
+        let applicationID = "local.pixel-grandpa.schedule-check"
+        let contents = application.appendingPathComponent("Contents", isDirectory: true)
+        try files.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": applicationID],
+                                                      format: .xml, options: 0)
+        try info.write(to: contents.appendingPathComponent("Info.plist"))
         let agent = directory.appendingPathComponent("\(CleanupScheduler.label).plist")
         var loaded = false
         var failNextBootstrap = false
@@ -37,10 +43,16 @@ struct CleanupScheduleTests {
         try expect(.scheduled(first), in: scheduler)
         precondition(loaded)
         let previous = try Data(contentsOf: agent)
-        let plist = try PropertyListSerialization.propertyList(from: previous, format: nil) as? [String: Any]
-        precondition(plist?["ProgramArguments"] as? [String] == ["/usr/bin/open", "-g", application.path])
-        precondition(plist?["StartCalendarInterval"] as? [String: Int] == ["Hour": 20, "Minute": 30])
-        precondition(plist?["RunAtLoad"] == nil)
+        var plist = try PropertyListSerialization.propertyList(from: previous, format: nil) as! [String: Any]
+        precondition(plist["ProgramArguments"] as? [String] == ["/usr/bin/open", "-g", application.path])
+        precondition(plist["StartCalendarInterval"] as? [String: Int] == ["Hour": 20, "Minute": 30])
+        precondition(plist["AssociatedBundleIdentifiers"] as? [String] == [applicationID])
+        precondition(plist["RunAtLoad"] == nil)
+
+        plist.removeValue(forKey: "AssociatedBundleIdentifiers")
+        let legacyPlist = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try legacyPlist.write(to: agent)
+        try expect(.scheduled(first), in: scheduler)
 
         loaded = false
         try expect(.inactive(first), in: scheduler)

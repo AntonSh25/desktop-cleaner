@@ -30,12 +30,14 @@ struct CleanupScheduler {
     private struct Agent: Codable {
         let label: String
         let programArguments: [String]
+        let associatedBundleIdentifiers: [String]?
         let sessionType: String
         let time: Time
 
         private enum CodingKeys: String, CodingKey {
             case label = "Label"
             case programArguments = "ProgramArguments"
+            case associatedBundleIdentifiers = "AssociatedBundleIdentifiers"
             case sessionType = "LimitLoadToSessionType"
             case time = "StartCalendarInterval"
         }
@@ -85,10 +87,12 @@ struct CleanupScheduler {
         let replacement: Data?
         if let time {
             guard time.isValid else { throw Failure.invalidTime }
+            let bundleID = Bundle(url: application)?.bundleIdentifier
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .xml
             replacement = try encoder.encode(Agent(label: Self.label,
                                                      programArguments: ["/usr/bin/open", "-g", application.path],
+                                                     associatedBundleIdentifiers: bundleID.map { [$0] },
                                                      sessionType: "Aqua",
                                                      time: time))
         } else {
