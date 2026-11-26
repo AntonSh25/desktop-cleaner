@@ -1,0 +1,397 @@
+import AppKit
+
+@MainActor
+final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private struct WorkItem {
+        let label: String
+        let file: DesktopPNG?
+        let demoPoint: CGPoint?
+    }
+
+    private enum Phase {
+        case idle, gettingReady, farewell
+        case arriving(EntranceAndExitMotion, Result<[WorkItem], Error>)
+        case fishing(WorkItem, FishingMotion)
+
+        var isCleaning: Bool {
+            switch self {
+            case .arriving, .gettingReady, .fishing: true
+            case .idle, .farewell: false
+            }
+        }
+    }
+
+    private let scene = DesktopScene()
+    private lazy var finder = FinderDesktop()
+    private let scheduler = CleanupScheduler()
+    private let sigh = Grunt.make(effort: false)
+    private let effort = Grunt.make(effort: true)
+    private var window: NSWindow!
+    private var statusItem: NSStatusItem!
+    private let status = NSMenuItem(title: "Пиксельный дед", action: nil, keyEquivalent: "")
+    private let stopItem = NSMenuItem(title: "Остановить уборку", action: #selector(stop), keyEquivalent: "")
+    private let soundItem = NSMenuItem(title: "Кряхтеть", action: #selector(toggleSound), keyEquivalent: "")
+    private let scheduleItem = NSMenuItem(title: "Расписание…", action: #selector(editSchedule), keyEquivalent: "")
+    private var soundEnabled = !UserDefaults.standard.bool(forKey: "soundOff")
+    private var phase: Phase = .idle
+    private var pending: ArraySlice<WorkItem> = []
+    private var timer: Timer?
+    private var since: TimeInterval = 0
+    private var didLift = false
+    private var isCarrying = false
+    private var moved = 0
+    private var failed = 0
+    private var skipped = 0
+    private var isDemo = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = scene
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = self
+        menu.addItem(status)
+        status.isEnabled = false
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Убрать PNG-скриншоты", action: #selector(clean), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Демо", action: #selector(demo), keyEquivalent: "").target = self
+        stopItem.target = self
+        menu.addItem(stopItem)
+        menu.addItem(.separator())
+        scheduleItem.target = self
+        menu.addItem(scheduleItem)
+        soundItem.target = self
+        soundItem.state = soundEnabled ? .on : .off
+        menu.addItem(soundItem)
+        menu.addItem(withTitle: "Выйти", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = PixelArt.menuIcon()
+        statusItem.button?.toolTip = "Пиксельный дед"
+        statusItem.menu = menu
+        start(demo: CommandLine.arguments.contains("--demo"))
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        start(demo: false)
+        return false
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        guard window != nil else { return }
+        if phase.isCleaning {
+            pending = []
+            finish("Экран изменился. Уборка остановлена.")
+        }
+        if let screen = NSScreen.screens.first { positionWindow(on: screen) }
+    }
+
+    @objc private func clean() { start(demo: false) }
+    @objc private func demo() { start(demo: true) }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        switch try? scheduler.configuration() {
+        case .scheduled(let time): scheduleItem.title = "Расписание · \(time.formatted)…"
+        case .inactive, .damaged: scheduleItem.title = "Расписание · нужно проверить…"
+        default: scheduleItem.title = "Расписание…"
+        }
+    }
+
+    @objc private func editSchedule() {
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        do {
+            let dialog: ScheduleDialog
+            switch try scheduler.configuration() {
+            case .disabled:
+                dialog = ScheduleDialog(time: nil)
+            case .scheduled(let time):
+                dialog = ScheduleDialog(time: time)
+            case .inactive(let time):
+                dialog = ScheduleDialog(time: time, notice: "Расписание сохранено, но сейчас не запущено в macOS. Нажми «Сохранить», чтобы включить его снова.")
+            case .damaged:
+                dialog = ScheduleDialog(time: nil, notice: "Прежнее расписание повреждено. Задай новое или сохрани с выключенной уборкой, чтобы удалить прежнее.")
+            }
+            guard dialog.run() else { return }
+            try scheduler.save(dialog.time)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
+        }
+    }
+
+    @objc private func stop() {
+        guard phase.isCleaning else { return }
+        pending = []
+        effort?.stop()
+        finish(isDemo ? "Демо остановлено." : "Остановился. Скриншотов в Корзине: \(moved)")
+    }
+
+    @objc private func toggleSound() {
+        soundEnabled.toggle()
+        soundItem.state = soundEnabled ? .on : .off
+        UserDefaults.standard.set(!soundEnabled, forKey: "soundOff")
+        if !soundEnabled {
+            sigh?.stop()
+            effort?.stop()
+        }
+    }
+
+    private func positionWindow(on screen: NSScreen) {
+        let frame = sceneFrame(on: screen)
+        if window.frame != frame {
+            window.setFrame(frame, display: false)
+        }
+        let workArea = screen.visibleFrame.offsetBy(dx: -frame.minX, dy: -frame.minY)
+        scene.home = FishingMotion.home(in: workArea)
+        scene.show(FishingFrame(feet: scene.home))
+    }
+
+    private func sceneFrame(on screen: NSScreen) -> CGRect {
+        let visible = screen.visibleFrame
+        let left = screen.frame.minX
+        return CGRect(x: left, y: visible.minY, width: visible.maxX - left, height: visible.height)
+    }
+
+    private func start(demo: Bool) {
+        guard !phase.isCleaning, let screen = NSScreen.screens.first else { return }
+        timer?.invalidate()
+        isDemo = demo
+        pending = []
+        moved = 0
+        failed = 0
+        skipped = 0
+        scene.fileImage = nil
+        scene.demoIcons = []
+        scene.message = ""
+        positionWindow(on: screen)
+        let arrival = EntranceAndExitMotion(home: scene.home, leftEdge: scene.bounds.minX)
+        let work = Result { try workItems(demo: demo, in: scene.bounds) }
+        phase = .arriving(arrival, work)
+        scene.show(arrival.arrivalFrame(at: 0))
+        status.title = "Дед идёт…"
+        stopItem.isEnabled = true
+        window.orderFrontRegardless()
+        since = ProcessInfo.processInfo.systemUptime
+        configureTimer()
+    }
+
+    private func workItems(demo: Bool, in area: CGRect) throws -> [WorkItem] {
+        if demo {
+            let points = [(0.80, 0.72), (0.34, 0.52), (0.66, 0.24)].map {
+                CGPoint(x: area.width * $0.0, y: area.height * $0.1)
+            }
+            let names = ["Снимок экрана 1.png", "Screen Shot 2.PNG", "Screenshot 3.png"]
+            return zip(names, points).map { WorkItem(label: $0.0, file: nil, demoPoint: $0.1) }
+        }
+        let desktop = try FileManager.default.url(
+            for: .desktopDirectory, in: .userDomainMask, appropriateFor: nil, create: false
+        )
+        return try DesktopPNG.list(in: desktop).map {
+            WorkItem(label: $0.url.lastPathComponent, file: $0, demoPoint: nil)
+        }
+    }
+
+    private func prepare(_ work: Result<[WorkItem], Error>) {
+        timer?.invalidate()
+        defer { configureTimer() }
+        phase = .gettingReady
+        scene.message = "Кхе-кхе…"
+        if soundEnabled { sigh?.play() }
+
+        do {
+            pending = try work.get()[...]
+        } catch {
+            finish("Нет доступа к папке «Рабочий стол»")
+            return
+        }
+        scene.demoIcons = pending.compactMap(\.demoPoint)
+
+        if pending.isEmpty {
+            finish("Кхе… PNG-скриншотов нет.")
+            return
+        }
+        if !isDemo && !finder.requestAccess() {
+            finish("Нужен доступ в «Универсальном доступе»")
+            return
+        }
+        since = ProcessInfo.processInfo.systemUptime
+        let message = isDemo ? "Кхе-кхе… Демо" : "Кхе-кхе… Скриншотов найдено: \(pending.count)"
+        scene.message = message
+        status.title = message
+    }
+
+    private func configureTimer() {
+        timer?.invalidate()
+        let nextTimer = Timer(timeInterval: 1.0 / 30, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
+        RunLoop.main.add(nextTimer, forMode: .common)
+        timer = nextTimer
+    }
+
+    @objc private func tick() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let elapsed = now - since
+        switch phase {
+        case .idle:
+            break
+        case .arriving(let motion, let work):
+            scene.show(motion.arrivalFrame(at: elapsed))
+            if elapsed >= motion.duration {
+                prepare(work)
+            }
+        case .gettingReady:
+            if elapsed >= 0.75 {
+                next()
+            }
+        case .fishing(let item, let motion):
+            if !didLift && elapsed >= motion.lift {
+                didLift = true
+                if soundEnabled { effort?.play() }
+                lift(item, at: motion.icon)
+            }
+            guard phase.isCleaning else { return }
+            var frame = motion.frame(at: elapsed)
+            if !isCarrying { frame.file = nil }
+            scene.show(frame)
+            if elapsed >= motion.end {
+                next()
+            }
+        case .farewell:
+            let departureTime = elapsed - 1.6
+            if departureTime >= 0 {
+                let motion = EntranceAndExitMotion(home: scene.home, leftEdge: scene.bounds.minX)
+                if departureTime >= motion.duration {
+                    hideScene()
+                } else {
+                    if !scene.message.isEmpty { scene.message = "" }
+                    scene.show(motion.departureFrame(at: departureTime))
+                }
+            }
+        }
+    }
+
+    private func next() {
+        do {
+            while let item = pending.popFirst() {
+                if let file = item.file {
+                    guard let location = try iconLocation(for: file) else {
+                        skipped += 1
+                        continue
+                    }
+                    guard phase.isCleaning else { return }
+                    positionWindow(on: location.screen)
+                    scene.fileImage = NSWorkspace.shared.icon(forFile: file.url.path)
+                    cast(to: location.point, item: item, iconSize: location.size)
+                    return
+                }
+                if let point = item.demoPoint {
+                    cast(to: point, item: item)
+                    return
+                }
+            }
+        } catch FinderDesktop.LookupError.accessDenied {
+            finish("Нужен доступ в «Универсальном доступе»")
+            return
+        } catch {
+            finish("Finder не отдал координаты значков")
+            return
+        }
+
+        var message = isDemo ? "Демо закончено. Ух!" : "Ух! Скриншотов в Корзине: \(moved)"
+        if skipped > 0 { message += " · пропущено: \(skipped)" }
+        if failed > 0 { message += " · ошибок: \(failed)" }
+        finish(message)
+    }
+
+    private func iconLocation(for file: DesktopPNG) throws -> (point: CGPoint, screen: NSScreen, size: CGFloat)? {
+        guard file.isUnchanged, let primary = NSScreen.screens.first,
+              let frame = try finder.iconFrame(for: file.url) else { return nil }
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let point = FinderDesktop.screenPoint(center, primaryFrame: primary.frame)
+        guard let screen = NSScreen.screens.first(where: { $0.visibleFrame.contains(point) }) else { return nil }
+        let frameOnScreen = sceneFrame(on: screen)
+        let local = CGPoint(x: point.x - frameOnScreen.minX, y: point.y - frameOnScreen.minY)
+        return (local, screen, max(frame.width, frame.height))
+    }
+
+    private func cast(to point: CGPoint, item: WorkItem, iconSize: CGFloat = 52) {
+        let motion = FishingMotion(home: scene.home, icon: point, iconSize: iconSize)
+        phase = .fishing(item, motion)
+        since = ProcessInfo.processInfo.systemUptime
+        didLift = false
+        isCarrying = false
+        scene.message = item.label
+        scene.show(motion.frame(at: 0))
+    }
+
+    private func lift(_ item: WorkItem, at point: CGPoint) {
+        do {
+            if let file = item.file {
+                guard let location = try iconLocation(for: file), phase.isCleaning,
+                      sceneFrame(on: location.screen) == window.frame, location.point == point,
+                      try file.moveToTrash() != nil else {
+                    skipped += 1
+                    scene.message = "Значок уже не на месте"
+                    return
+                }
+            } else {
+                scene.demoIcons.removeAll { $0 == point }
+            }
+            isCarrying = true
+            moved += 1
+        } catch {
+            failed += 1
+            scene.message = "Эх… не получилось"
+        }
+    }
+
+    private func finish(_ message: String) {
+        pending = []
+        scene.demoIcons = []
+        scene.fileImage = nil
+        status.title = message
+        stopItem.isEnabled = false
+        if case .arriving = phase {
+            hideScene()
+            return
+        }
+        phase = .farewell
+        since = ProcessInfo.processInfo.systemUptime
+        scene.show(FishingFrame(feet: scene.home, facingLeft: true))
+        scene.message = message
+    }
+
+    private func hideScene() {
+        timer?.invalidate()
+        timer = nil
+        phase = .idle
+        window.orderOut(nil)
+    }
+}
+
+@main
+struct PixelDed {
+    @MainActor
+    static func main() throws {
+        if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--write-icon" {
+            try PixelArt.writeIcon(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+            return
+        }
+
+        let app = NSApplication.shared
+        let delegate = CleanerApp()
+        app.setActivationPolicy(.accessory)
+        app.delegate = delegate
+        app.run()
+    }
+}
