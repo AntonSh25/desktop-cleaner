@@ -28,10 +28,10 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let effort = Grunt.make(effort: true)
     private var window: NSWindow!
     private var statusItem: NSStatusItem!
-    private let status = NSMenuItem(title: "Пиксельный дед", action: nil, keyEquivalent: "")
-    private let stopItem = NSMenuItem(title: "Остановить уборку", action: #selector(stop), keyEquivalent: "")
-    private let soundItem = NSMenuItem(title: "Кряхтеть", action: #selector(toggleSound), keyEquivalent: "")
-    private let scheduleItem = NSMenuItem(title: "Расписание…", action: #selector(editSchedule), keyEquivalent: "")
+    private let status = NSMenuItem(title: "Pixel Grandpa", action: nil, keyEquivalent: "")
+    private let stopItem = NSMenuItem(title: "Stop Cleanup", action: #selector(stop), keyEquivalent: "")
+    private let soundItem = NSMenuItem(title: "Grunts", action: #selector(toggleSound), keyEquivalent: "")
+    private let scheduleItem = NSMenuItem(title: "Schedule…", action: #selector(editSchedule), keyEquivalent: "")
     private var soundEnabled = !UserDefaults.standard.bool(forKey: "soundOff")
     private var phase: Phase = .idle
     private var pending: ArraySlice<WorkItem> = []
@@ -60,8 +60,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(status)
         status.isEnabled = false
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Убрать PNG-скриншоты", action: #selector(clean), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Демо", action: #selector(demo), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Clean Up PNG Screenshots", action: #selector(clean), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Demo", action: #selector(demo), keyEquivalent: "").target = self
         stopItem.target = self
         menu.addItem(stopItem)
         menu.addItem(.separator())
@@ -70,11 +70,11 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         soundItem.target = self
         soundItem.state = soundEnabled ? .on : .off
         menu.addItem(soundItem)
-        menu.addItem(withTitle: "Выйти", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = PixelArt.menuIcon()
-        statusItem.button?.toolTip = "Пиксельный дед"
+        statusItem.button?.toolTip = "Pixel Grandpa"
         statusItem.menu = menu
         start(demo: CommandLine.arguments.contains("--demo"))
     }
@@ -88,7 +88,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard window != nil else { return }
         if phase.isCleaning {
             pending = []
-            finish("Экран изменился. Уборка остановлена.")
+            finish("The display changed. Cleanup stopped.")
         }
         if let screen = NSScreen.screens.first { positionWindow(on: screen) }
     }
@@ -98,9 +98,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         switch try? scheduler.configuration() {
-        case .scheduled(let time): scheduleItem.title = "Расписание · \(time.formatted)…"
-        case .inactive, .damaged: scheduleItem.title = "Расписание · нужно проверить…"
-        default: scheduleItem.title = "Расписание…"
+        case .scheduled(let time): scheduleItem.title = "Schedule · \(time.formatted)…"
+        case .inactive, .damaged: scheduleItem.title = "Schedule · Needs Attention…"
+        default: scheduleItem.title = "Schedule…"
         }
     }
 
@@ -118,9 +118,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .scheduled(let time):
                 dialog = ScheduleDialog(time: time)
             case .inactive(let time):
-                dialog = ScheduleDialog(time: time, notice: "Расписание сохранено, но сейчас не запущено в macOS. Нажми «Сохранить», чтобы включить его снова.")
+                dialog = ScheduleDialog(time: time, notice: "The saved schedule is inactive. Click Save to enable it again.")
             case .damaged:
-                dialog = ScheduleDialog(time: nil, notice: "Прежнее расписание повреждено. Задай новое или сохрани с выключенной уборкой, чтобы удалить прежнее.")
+                dialog = ScheduleDialog(time: nil, notice: "The previous schedule is damaged. Set a new time or save with daily cleanup unchecked to remove it.")
             }
             guard dialog.run() else { return }
             try scheduler.save(dialog.time)
@@ -134,7 +134,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard phase.isCleaning else { return }
         pending = []
         effort?.stop()
-        finish(isDemo ? "Демо остановлено." : "Остановился. Скриншотов в Корзине: \(moved)")
+        finish(isDemo ? "Demo stopped." : "I stopped. Screenshots in the Trash: \(moved)")
     }
 
     @objc private func toggleSound() {
@@ -179,7 +179,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let work = Result { try workItems(demo: demo, in: scene.bounds) }
         phase = .arriving(arrival, work)
         scene.show(arrival.arrivalFrame(at: 0))
-        status.title = "Дед идёт…"
+        status.title = "Grandpa's on his way…"
         stopItem.isEnabled = true
         window.orderFrontRegardless()
         since = ProcessInfo.processInfo.systemUptime
@@ -191,7 +191,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let points = [(0.80, 0.72), (0.34, 0.52), (0.66, 0.24)].map {
                 CGPoint(x: area.width * $0.0, y: area.height * $0.1)
             }
-            let names = ["Снимок экрана 1.png", "Screen Shot 2.PNG", "Screenshot 3.png"]
+            let names = ["Screenshot 1.png", "Screen Shot 2.PNG", "Screenshot 3.png"]
             return zip(names, points).map { WorkItem(label: $0.0, file: nil, demoPoint: $0.1) }
         }
         let desktop = try FileManager.default.url(
@@ -206,27 +206,27 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer?.invalidate()
         defer { configureTimer() }
         phase = .gettingReady
-        scene.message = "Кхе-кхе…"
+        scene.message = "Ahem…"
         if soundEnabled { sigh?.play() }
 
         do {
             pending = try work.get()[...]
         } catch {
-            finish("Нет доступа к папке «Рабочий стол»")
+            finish("I need access to the Desktop folder.")
             return
         }
         scene.demoIcons = pending.compactMap(\.demoPoint)
 
         if pending.isEmpty {
-            finish("Кхе… PNG-скриншотов нет.")
+            finish("Ahem… No PNG screenshots to catch.")
             return
         }
         if !isDemo && !finder.requestAccess() {
-            finish("Нужен доступ в «Универсальном доступе»")
+            finish("I need Accessibility access.")
             return
         }
         since = ProcessInfo.processInfo.systemUptime
-        let message = isDemo ? "Кхе-кхе… Демо" : "Кхе-кхе… Скриншотов найдено: \(pending.count)"
+        let message = isDemo ? "Ahem… Demo time!" : "Ahem… Screenshots found: \(pending.count)"
         scene.message = message
         status.title = message
     }
@@ -300,16 +300,16 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         } catch FinderDesktop.LookupError.accessDenied {
-            finish("Нужен доступ в «Универсальном доступе»")
+            finish("I need Accessibility access.")
             return
         } catch {
-            finish("Finder не отдал координаты значков")
+            finish("I couldn't find the desktop icons.")
             return
         }
 
-        var message = isDemo ? "Демо закончено. Ух!" : "Ух! Скриншотов в Корзине: \(moved)"
-        if skipped > 0 { message += " · пропущено: \(skipped)" }
-        if failed > 0 { message += " · ошибок: \(failed)" }
+        var message = isDemo ? "Phew! Demo complete." : "Phew! Screenshots in the Trash: \(moved)"
+        if skipped > 0 { message += " · Skipped: \(skipped)" }
+        if failed > 0 { message += " · Failed: \(failed)" }
         finish(message)
     }
 
@@ -341,7 +341,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                       sceneFrame(on: location.screen) == window.frame, location.point == point,
                       try file.moveToTrash() != nil else {
                     skipped += 1
-                    scene.message = "Значок уже не на месте"
+                    scene.message = "That icon moved. I'll skip it."
                     return
                 }
             } else {
@@ -351,7 +351,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             moved += 1
         } catch {
             failed += 1
-            scene.message = "Эх… не получилось"
+            scene.message = "Aw… That one got away."
         }
     }
 

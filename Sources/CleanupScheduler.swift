@@ -49,10 +49,10 @@ struct CleanupScheduler {
 
         var errorDescription: String? {
             switch self {
-            case .invalidTime: "Укажи время от 00:00 до 23:59."
-            case .missingConfiguration: "В macOS осталось прежнее расписание. Сначала выключи уборку по расписанию и сохрани, затем включи её снова."
-            case .launchctl(let detail): "macOS не приняла расписание. \(detail)"
-            case .rollback(let change, let restore): "Не удалось сохранить изменение. \(change)\nВосстановление прежнего расписания: \(restore)"
+            case .invalidTime: "Enter a time between 00:00 and 23:59."
+            case .missingConfiguration: "macOS still has the previous schedule. Uncheck daily cleanup and click Save, then enable it again."
+            case .launchctl(let detail): "macOS could not update the schedule. \(detail)"
+            case .rollback(let change, let restore): "Could not save the change. \(change)\nCould not restore the previous schedule. \(restore)"
             }
         }
     }
@@ -158,7 +158,7 @@ struct CleanupScheduler {
     }
 
     private func launchctlFailure(_ result: LaunchctlResult) -> Failure {
-        .launchctl(result.diagnostic.isEmpty ? "Код ошибки \(result.status)." : result.diagnostic)
+        .launchctl(result.diagnostic.isEmpty ? "Error code \(result.status)." : result.diagnostic)
     }
 
     private static func runLaunchctl(_ arguments: [String]) throws -> LaunchctlResult {

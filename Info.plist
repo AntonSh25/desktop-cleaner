@@ -6,10 +6,12 @@
     <string>PixelDed</string>
     <key>CFBundleIdentifier</key>
     <string>local.antonsatasov.pixel-ded</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
     <key>CFBundleName</key>
-    <string>Пиксельный дед</string>
+    <string>Pixel Grandpa</string>
     <key>CFBundleDisplayName</key>
-    <string>Пиксельный дед</string>
+    <string>Pixel Grandpa</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
@@ -23,7 +25,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSDesktopFolderUsageDescription</key>
-    <string>Деду нужен доступ к рабочему столу, чтобы убрать PNG-скриншоты в Корзину.</string>
+    <string>Pixel Grandpa needs Desktop access to move PNG screenshots to the Trash.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

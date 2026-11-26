@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 final class ScheduleDialog: NSObject {
-    private let enabled = NSButton(checkboxWithTitle: "Убирать каждый день", target: nil, action: nil)
+    private let enabled = NSButton(checkboxWithTitle: "Clean Up Every Day", target: nil, action: nil)
     private let picker = NSDatePicker()
     private let alert = NSAlert()
 
@@ -16,12 +16,12 @@ final class ScheduleDialog: NSObject {
         picker.datePickerStyle = .textFieldAndStepper
         picker.datePickerElements = .hourMinute
         picker.timeZone = .gmt
-        picker.locale = Locale(identifier: "ru_RU")
+        picker.locale = Locale(identifier: "en_GB")
         picker.dateValue = Date(timeIntervalSinceReferenceDate: Double(initial.hour * 3600 + initial.minute * 60))
-        picker.setAccessibilityLabel("Местное время уборки")
+        picker.setAccessibilityLabel("Local cleanup time")
         updatePicker()
 
-        let label = NSTextField(labelWithString: "Местное время")
+        let label = NSTextField(labelWithString: "Local time")
         let row = NSStackView(views: [label, picker])
         row.alignment = .centerY
         row.spacing = 10
@@ -32,12 +32,12 @@ final class ScheduleDialog: NSObject {
         controls.setFrameSize(controls.fittingSize)
 
         alert.alertStyle = .informational
-        alert.messageText = "Расписание уборки"
-        alert.informativeText = "Дед перенесёт PNG-скриншоты с рабочего стола в Корзину, даже если приложение закрыто."
+        alert.messageText = "Cleanup Schedule"
+        alert.informativeText = "Grandpa moves desktop PNG screenshots to the Trash, even after you quit the app."
         if let notice { alert.informativeText += "\n\n\(notice)" }
         alert.accessoryView = controls
-        alert.addButton(withTitle: "Сохранить")
-        alert.addButton(withTitle: "Отмена").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
     }
 
     var time: CleanupScheduler.Time? {

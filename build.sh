@@ -3,7 +3,7 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
 build_dir="$(pwd)/.build"
-app_dir="$(pwd)/Пиксельный дед.app"
+app_dir="$(pwd)/Pixel Grandpa.app"
 contents="$app_dir/Contents"
 iconset="$build_dir/AppIcon.iconset"
 
