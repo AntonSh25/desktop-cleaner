@@ -76,7 +76,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
 
     private func chooseSession() {
         NSApp.activate(ignoringOtherApps: true)
-        var wizardDemo = true
+        let packs = CharacterPack.load(from: CharacterPack.directory)
+        var selected = 0
         while true {
             let alert = NSAlert()
             alert.messageText = DesktopCleaner.name
@@ -86,26 +87,47 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             let picker = NSPopUpButton()
             picker.addItems(withTitles: [language.text("Wizard demo", "Демо с магом"),
                                          language.text("Grandpa demo", "Демо с дедом")])
-            picker.selectItem(at: wizardDemo ? 0 : 1)
+            for pack in packs {
+                // Add items individually so identical display names remain distinct entries.
+                picker.menu?.addItem(NSMenuItem(title: language.text(pack.en, pack.ru), action: nil, keyEquivalent: ""))
+            }
+            picker.selectItem(at: selected)
             picker.sizeToFit()
-            alert.accessoryView = picker
+            let folder = NSButton(title: language.text("Characters folder…", "Папка персонажей…"),
+                                  target: self, action: #selector(openCharacters))
+            let controls = NSStackView(views: [picker, folder])
+            controls.orientation = .vertical
+            controls.alignment = .leading
+            controls.setFrameSize(controls.fittingSize)
+            alert.accessoryView = controls
             alert.addButton(withTitle: language.text("Demo", "Демо"))
             alert.addButton(withTitle: language.text("Clean Up Screenshots", "Убрать снимки"))
             alert.addButton(withTitle: language == .en ? "Русский" : "English")
             alert.addButton(withTitle: language.text("Quit", "Выйти")).keyEquivalent = "\u{1b}"
             switch alert.runModal() {
             case .alertFirstButtonReturn:
-                scene.wizard = picker.indexOfSelectedItem == 0
+                selected = picker.indexOfSelectedItem
+                if selected >= 2 { scene.pack = packs[selected - 2] }
+                scene.wizard = selected != 1
                 beginSession(demo: true)
             case .alertSecondButtonReturn: beginSession(demo: false)
             case .alertThirdButtonReturn:
-                wizardDemo = picker.indexOfSelectedItem == 0
+                selected = picker.indexOfSelectedItem
                 language = language == .en ? .ru : .en
                 language.save()
                 continue
             default: NSApp.terminate(nil)
             }
             return
+        }
+    }
+
+    @objc private func openCharacters() {
+        do {
+            try FileManager.default.createDirectory(at: CharacterPack.directory, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(CharacterPack.directory)
+        } catch {
+            NSAlert(error: error).runModal()
         }
     }
 
@@ -201,6 +223,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         scene.show(arrival.arrivalFrame(at: 0))
         status.title = scene.wizard ? language.text("The wizard approaches…", "Маг уже идёт…")
                                    : language.text("Grandpa's on his way…", "Дед уже идёт…")
+        if let pack = scene.pack { status.title = language.text(pack.en, pack.ru) }
         stopItem.isEnabled = true
         window.orderFrontRegardless()
         since = ProcessInfo.processInfo.systemUptime

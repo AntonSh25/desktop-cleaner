@@ -15,17 +15,19 @@ open "./Desktop Cleaner.app"
 
 Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
 
-## Create your own character with AI
+## Add a character without rebuilding
 
-Download and extract the source, then open the project folder in your AI coding assistant. Describe what your character looks like and what happens to an icon. You can attach a sketch. Copy this prompt and make it your own:
+1. Click **Characters folder…** in the startup window. Finder opens `~/Library/Application Support/Desktop Cleaner/Characters/`.
+2. Try copying the whole [ginger-cat](Examples/Characters/ginger-cat) folder there. Its manifest should be at `Characters/ginger-cat/character.json`.
+3. Click **Quit**, reopen the app, select **Ginger Cat**, and click **Demo**. To remove a character, delete its folder and reopen the app.
 
-> Add a third demo character to Desktop Cleaner: a ginger cat in a yellow raincoat. Have it blow a soap bubble from its paw. When the bubble touches a mock icon, the icon should disappear. Draw the cat in the project's pixel-art style. Add it alongside the grandpa and wizard in the English and Russian demo picker. Use mock icons and preserve the grandpa's regular cleanup. Run the tests, build the app, and tell me how to preview the result.
+**Prompt for your AI assistant** (attach the example folder):
 
-Characters are currently drawn in Swift and included when you build the app. For a working example, see the wizard's artwork and effect in [WizardArt.swift](Sources/WizardArt.swift) and the timing of its flight and impact in [WizardSpell.swift](Sources/WizardSpell.swift). [DesktopScene.swift](Sources/DesktopScene.swift) draws the character, and [DesktopCleaner.swift](Sources/DesktopCleaner.swift) handles the demo picker and removes the mock icon on impact.
+> Create a Desktop Cleaner character: an astronomer owl in a blue cloak. Follow ginger-cat and give me an owl folder with character.json, a transparent sprite.png, and a cast.png showing the owl raising a wing. Include Russian and English names. Return the folder ready to install.
 
-To try your character, run `bash test.sh` followed by `bash build.sh`. Open the freshly built app in the project folder, select your character, and click **Demo**.
+Each character has its own directory. In `character.json`, set `"version": 1` and give it `"en"` and `"ru"` names of up to 48 characters each. Use `sprite.png` for the main pose. For a separate casting pose, include `cast.png` and set `"castingFrame": true`. Use single-frame PNGs up to 256 × 256 pixels and 512 KiB each. Draw your character facing right with its feet at the bottom. Folder characters use the red flash in demos. Grandpa handles real screenshot cleanup.
 
-**Want to share your character?** Fork the repository on GitHub, commit your changes on a branch in your fork, and open a pull request against the main project. Include a GIF or short demo video, preview instructions, and the checks you ran. For added artwork, credit the creator and identify the license that allows redistribution in the project.
+At startup the app loads up to 32 valid packs in folder-name order. Invalid packs and symbolic links are skipped. To share a character, add the folder under `Examples/Characters/` in your fork and open a pull request. Include a demo screenshot and the artwork credit and license.
 
 ## Clean your desktop
 

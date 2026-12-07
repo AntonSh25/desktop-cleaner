@@ -14,6 +14,7 @@ final class DesktopScene: NSView {
             }
         }
     }
+    var pack: CharacterPack?
     var wizard = false
     var fileImage: NSImage?
     private var artwork = FishingFrame(feet: .zero)
@@ -45,7 +46,19 @@ final class DesktopScene: NSView {
         }
         if let line = artwork.line { drawRod(line, in: context) }
         if wizard {
-            WizardArt.draw(in: context, frame: artwork)
+            if let pack {
+                let image = artwork.spell == nil ? pack.sprite : (pack.casting ?? pack.sprite)
+                let scale = 96 / CGFloat(max(image.width, image.height))
+                let width = CGFloat(image.width) * scale
+                context.saveGState()
+                context.translateBy(x: feet.x.rounded(), y: feet.y.rounded())
+                context.scaleBy(x: artwork.facingLeft ? -1 : 1, y: 1)
+                context.interpolationQuality = .none
+                context.draw(image, in: CGRect(x: -width / 2, y: 0, width: width, height: CGFloat(image.height) * scale))
+                context.restoreGState()
+            } else {
+                WizardArt.draw(in: context, frame: artwork)
+            }
             if let spell = artwork.spell { WizardArt.flash(in: context, frame: spell) }
         } else {
             PixelArt.grandpa(in: context, at: CGPoint(x: feet.x.rounded() - 48, y: feet.y.rounded()), scale: 4,
