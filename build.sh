@@ -9,6 +9,7 @@ iconset="$build_dir/AppIcon.iconset"
 
 mkdir -p -- "$contents/MacOS" "$contents/Resources" "$iconset"
 cp Info.plist "$contents/Info.plist"
+cp -R Resources/*.lproj "$contents/Resources/"
 xcrun swiftc -O -target "$(uname -m)-apple-macos13.0" \
     -module-cache-path "$build_dir/module-cache" Sources/*.swift -o "$contents/MacOS/PixelDed"
 

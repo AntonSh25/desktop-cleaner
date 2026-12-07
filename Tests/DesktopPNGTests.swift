@@ -14,23 +14,27 @@ struct DesktopPNGTests {
             return url
         }
 
-        let first = try makeFile("Для отчёта — Снимок экрана 2026-11-24.png")
+        let first = try makeFile("Снимок экрана 2026-11-24 в 12.34.56.png")
+        _ = try makeFile("Для отчёта — Снимок экрана 2026-11-24.png")
+        _ = try makeFile("Screenshot design.png")
+        _ = try makeFile("Screenshot 2026-11-24 product design.png")
+        let withTime = try makeFile("Screenshot 2026-11-24 at 1.34.56 PM (2).png")
         let second = try makeFile("sCrEeN sHoT 2026-11-24.PNG")
         let third = try makeFile("Screenshot 2026-11-24.png")
         let other = try makeFile("Семейное фото.png")
         _ = try makeFile("Screenshot.jpg")
         _ = try makeFile("Снимок экрана.png.txt")
-        _ = try makeFile(".hidden Screenshot.png")
-        let directory = sandbox.appendingPathComponent("folder Screenshot.png", isDirectory: true)
+        _ = try makeFile(".Screenshot 2026-11-27.png")
+        let directory = sandbox.appendingPathComponent("Screenshot 2026-11-25.png", isDirectory: true)
         try fm.createDirectory(at: directory, withIntermediateDirectories: false)
         try Data().write(to: directory.appendingPathComponent("nested Screenshot.png"))
         try fm.createSymbolicLink(
-            at: sandbox.appendingPathComponent("shortcut Screenshot.png"),
+            at: sandbox.appendingPathComponent("Screenshot 2026-11-26.png"),
             withDestinationURL: other
         )
 
         let files = try DesktopPNG.list(in: sandbox)
-        let expected = Set([first, second, third].map(\.lastPathComponent))
+        let expected = Set([first, second, third, withTime].map(\.lastPathComponent))
         let actual = Set(files.map(\.url.lastPathComponent))
         precondition(actual == expected, "Unexpected cleanup candidates: \(actual.symmetricDifference(expected))")
 
@@ -53,6 +57,8 @@ struct DesktopPNGTests {
             precondition(fm.fileExists(atPath: other.path))
             try fm.moveItem(at: trashedURL, to: second)
         }
+        try Data("edited screenshot".utf8).write(to: second)
+        precondition(!survivor.isUnchanged)
         print("DesktopPNG checks passed")
     }
 }

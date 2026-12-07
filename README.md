@@ -1,33 +1,37 @@
 # Pixel Grandpa
 
-Pixel Grandpa is a native macOS menu bar app that tidies desktop screenshots. A pixel-art grandpa walks in with a bucket, fishes screenshots off the desktop, then picks up his bucket and walks away.
+[По-русски](README.ru.md)
 
-## Build and try it
+A tiny native macOS app. A pixel-art grandpa fishes screenshot icons off your desktop and drops their files into the Trash.
 
-The app runs on macOS 13 or later. To build it, use Xcode 15 or later or the corresponding command-line tools.
+## Try it
+
+On a Mac running macOS 13 or later, download and extract the source ZIP from GitHub or clone the repository. Install Xcode 15 or later or the corresponding Command Line Tools. In Terminal, open the project directory and run:
 
 ```sh
 bash build.sh
+open "./Pixel Grandpa.app"
 ```
 
-The build creates `Pixel Grandpa.app` in the project directory. Start the demo to see the animation without moving any files.
+Choose **Demo** to watch the animation with three imaginary files. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
 
-```sh
-open -n "./Pixel Grandpa.app" --args --demo
-```
+## Clean your desktop
 
-## Clean up the desktop
+Choose **Clean Up Screenshots** to move matching files to the macOS Trash. The app looks only at visible, regular PNG files directly on the Desktop with a dated English or Russian screenshot name, such as `Screenshot 2026-11-24 at 12.34.56.png`. Selection uses the filename. A matching name can also belong to a manually created file. Hidden files, folders and symbolic links are skipped.
 
-Opening the app normally starts a cleanup. You can also start one from the grandpa icon in the menu bar by choosing **Clean Up PNG Screenshots**.
+macOS may request Desktop access to list and move files, and Accessibility access to locate icons in Finder. Only real cleanup uses these permissions. If prompted, grant access in System Settings → Privacy & Security, then reopen the app and choose cleanup. An icon must be visible on a connected screen. Files whose identity or position has changed before pickup are skipped.
 
-The app recognizes English and Russian screenshot names and moves matching visible desktop PNG files to the Trash. macOS may ask for Desktop access to read the folder and Accessibility access to locate icons in Finder. If prompted, grant access and start another cleanup from the menu.
+Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
 
-For daily cleanup, copy the app to Applications and open **Schedule…** from its menu. Check **Clean Up Every Day**, select a local time, and click **Save**. macOS starts the cleanup while you're signed in, even after you've quit the app. If you move the app, save the schedule again from its new location.
+There is no network client, telemetry, login item or daily scheduler. On launch, the app checks for its previous daily cleanup job and removes it if present. If macOS reports a migration error, resolve it before uninstalling. To uninstall, quit and move the app to the Trash. You can revoke its permissions in System Settings.
 
-## Run the checks
+## Development and sharing
 
 ```sh
 bash test.sh
+bash build.sh
 ```
 
-The checks cover screenshot selection, animation, screen coordinates, and schedule updates using temporary files and a simulated scheduler.
+The tests use temporary files and a simulated legacy scheduler. The build uses Apple system frameworks and produces a locally signed app for the build Mac’s architecture. Share the source with friends so they can build on their Macs. The local build has no Developer ID signature or Apple notarization.
+
+[MIT license](LICENSE)

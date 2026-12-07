@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class CleanerApp: NSObject, NSApplicationDelegate {
     private struct WorkItem {
         let label: String
         let file: DesktopPNG?
@@ -23,15 +23,14 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let scene = DesktopScene()
     private lazy var finder = FinderDesktop()
-    private let scheduler = CleanupScheduler()
-    private let sigh = Grunt.make(effort: false)
-    private let effort = Grunt.make(effort: true)
+    private var language = AppLanguage.preferred()
+    private lazy var sigh = Grunt.make(effort: false)
+    private lazy var effort = Grunt.make(effort: true)
     private var window: NSWindow!
     private var statusItem: NSStatusItem!
-    private let status = NSMenuItem(title: "Pixel Grandpa", action: nil, keyEquivalent: "")
-    private let stopItem = NSMenuItem(title: "Stop Cleanup", action: #selector(stop), keyEquivalent: "")
-    private let soundItem = NSMenuItem(title: "Grunts", action: #selector(toggleSound), keyEquivalent: "")
-    private let scheduleItem = NSMenuItem(title: "Schedule…", action: #selector(editSchedule), keyEquivalent: "")
+    private let status = NSMenuItem()
+    private let stopItem = NSMenuItem()
+    private let soundItem = NSMenuItem()
     private var soundEnabled = !UserDefaults.standard.bool(forKey: "soundOff")
     private var phase: Phase = .idle
     private var pending: ArraySlice<WorkItem> = []
@@ -54,87 +53,89 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
 
+        do {
+            try LegacySchedule().remove()
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = language.text("Could not disable the old schedule", "Не удалось отключить старое расписание")
+            alert.runModal()
+        }
+
+        if CommandLine.arguments.contains("--demo") {
+            beginSession(demo: true)
+            return
+        }
+        chooseSession()
+    }
+
+    private func chooseSession() {
+        NSApp.activate(ignoringOtherApps: true)
+        while true {
+            let alert = NSAlert()
+            alert.messageText = language.name
+            alert.informativeText = language.text(
+                "Try the animation, or move desktop PNG screenshots to the Trash. The app quits after each run.",
+                "Посмотрите анимацию или переместите PNG-снимки рабочего стола в Корзину. После этого приложение закроется.")
+            alert.addButton(withTitle: language.text("Demo", "Демо"))
+            alert.addButton(withTitle: language.text("Clean Up Screenshots", "Убрать снимки"))
+            alert.addButton(withTitle: language == .en ? "Русский" : "English")
+            alert.addButton(withTitle: language.text("Quit", "Выйти")).keyEquivalent = "\u{1b}"
+            switch alert.runModal() {
+            case .alertFirstButtonReturn: beginSession(demo: true)
+            case .alertSecondButtonReturn: beginSession(demo: false)
+            case .alertThirdButtonReturn:
+                language = language == .en ? .ru : .en
+                language.save()
+                continue
+            default: NSApp.terminate(nil)
+            }
+            return
+        }
+    }
+
+    private func beginSession(demo: Bool) {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.delegate = self
         menu.addItem(status)
         status.isEnabled = false
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Clean Up PNG Screenshots", action: #selector(clean), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Demo", action: #selector(demo), keyEquivalent: "").target = self
+        stopItem.title = language.text("Stop Cleanup", "Остановить уборку")
+        stopItem.action = #selector(stop)
         stopItem.target = self
         menu.addItem(stopItem)
-        menu.addItem(.separator())
-        scheduleItem.target = self
-        menu.addItem(scheduleItem)
+        soundItem.title = language.text("Grunts", "Ворчание")
+        soundItem.action = #selector(toggleSound)
         soundItem.target = self
         soundItem.state = soundEnabled ? .on : .off
         menu.addItem(soundItem)
-        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
-
+        menu.addItem(withTitle: language.text("Quit", "Выйти"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = PixelArt.menuIcon()
-        statusItem.button?.toolTip = "Pixel Grandpa"
+        statusItem.button?.toolTip = language.name
         statusItem.menu = menu
-        start(demo: CommandLine.arguments.contains("--demo"))
+        start(demo: demo)
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        start(demo: false)
-        return false
+    func applicationWillTerminate(_ notification: Notification) {
+        timer?.invalidate()
+        pending = []
+        window?.orderOut(nil)
     }
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {
         guard window != nil else { return }
         if phase.isCleaning {
             pending = []
-            finish("The display changed. Cleanup stopped.")
+            finish(language.text("The display changed. Cleanup stopped.", "Экран изменился. Уборка остановлена."))
         }
         if let screen = NSScreen.screens.first { positionWindow(on: screen) }
-    }
-
-    @objc private func clean() { start(demo: false) }
-    @objc private func demo() { start(demo: true) }
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        switch try? scheduler.configuration() {
-        case .scheduled(let time): scheduleItem.title = "Schedule · \(time.formatted)…"
-        case .inactive, .damaged: scheduleItem.title = "Schedule · Needs Attention…"
-        default: scheduleItem.title = "Schedule…"
-        }
-    }
-
-    @objc private func editSchedule() {
-        if #available(macOS 14.0, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-        }
-        do {
-            let dialog: ScheduleDialog
-            switch try scheduler.configuration() {
-            case .disabled:
-                dialog = ScheduleDialog(time: nil)
-            case .scheduled(let time):
-                dialog = ScheduleDialog(time: time)
-            case .inactive(let time):
-                dialog = ScheduleDialog(time: time, notice: "The saved schedule is inactive. Click Save to enable it again.")
-            case .damaged:
-                dialog = ScheduleDialog(time: nil, notice: "The previous schedule is damaged. Set a new time or save with daily cleanup unchecked to remove it.")
-            }
-            guard dialog.run() else { return }
-            try scheduler.save(dialog.time)
-        } catch {
-            let alert = NSAlert(error: error)
-            alert.runModal()
-        }
     }
 
     @objc private func stop() {
         guard phase.isCleaning else { return }
         pending = []
         effort?.stop()
-        finish(isDemo ? "Demo stopped." : "I stopped. Screenshots in the Trash: \(moved)")
+        finish(isDemo ? language.text("Demo stopped.", "Демо остановлено.") : language.text("I stopped. Screenshots in the Trash: \(moved)", "Остановился. Снимков в Корзине: \(moved)"))
     }
 
     @objc private func toggleSound() {
@@ -164,7 +165,10 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func start(demo: Bool) {
-        guard !phase.isCleaning, let screen = NSScreen.screens.first else { return }
+        guard let screen = NSScreen.screens.first else {
+            NSApp.terminate(nil)
+            return
+        }
         timer?.invalidate()
         isDemo = demo
         pending = []
@@ -179,7 +183,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let work = Result { try workItems(demo: demo, in: scene.bounds) }
         phase = .arriving(arrival, work)
         scene.show(arrival.arrivalFrame(at: 0))
-        status.title = "Grandpa's on his way…"
+        status.title = language.text("Grandpa's on his way…", "Дед уже идёт…")
         stopItem.isEnabled = true
         window.orderFrontRegardless()
         since = ProcessInfo.processInfo.systemUptime
@@ -191,7 +195,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let points = [(0.80, 0.72), (0.34, 0.52), (0.66, 0.24)].map {
                 CGPoint(x: area.width * $0.0, y: area.height * $0.1)
             }
-            let names = ["Screenshot 1.png", "Screen Shot 2.PNG", "Screenshot 3.png"]
+            let names = (1...3).map { language.text("Screenshot", "Снимок экрана") + " \($0).png" }
             return zip(names, points).map { WorkItem(label: $0.0, file: nil, demoPoint: $0.1) }
         }
         let desktop = try FileManager.default.url(
@@ -203,30 +207,28 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func prepare(_ work: Result<[WorkItem], Error>) {
-        timer?.invalidate()
-        defer { configureTimer() }
         phase = .gettingReady
-        scene.message = "Ahem…"
+        scene.message = language.text("Ahem…", "Кхм…")
         if soundEnabled { sigh?.play() }
 
         do {
             pending = try work.get()[...]
         } catch {
-            finish("I need access to the Desktop folder.")
+            finish(language.text("I need access to the Desktop folder.", "Нужен доступ к папке «Рабочий стол»."))
             return
         }
         scene.demoIcons = pending.compactMap(\.demoPoint)
 
         if pending.isEmpty {
-            finish("Ahem… No PNG screenshots to catch.")
+            finish(language.text("Ahem… No PNG screenshots to catch.", "Кхм… На рабочем столе нет PNG-снимков."))
             return
         }
         if !isDemo && !finder.requestAccess() {
-            finish("I need Accessibility access.")
+            finish(language.text("I need Accessibility access.", "Нужно разрешение «Универсальный доступ»."))
             return
         }
         since = ProcessInfo.processInfo.systemUptime
-        let message = isDemo ? "Ahem… Demo time!" : "Ahem… Screenshots found: \(pending.count)"
+        let message = isDemo ? language.text("Ahem… Demo time!", "Кхм… Начинаем демо!") : language.text("Ahem… Screenshots found: \(pending.count)", "Кхм… Нашёл снимков: \(pending.count)")
         scene.message = message
         status.title = message
     }
@@ -282,11 +284,12 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func next() {
         do {
-            while let item = pending.popFirst() {
+            if let item = pending.popFirst() {
                 if let file = item.file {
                     guard let location = try iconLocation(for: file) else {
                         skipped += 1
-                        continue
+                        phase = .gettingReady
+                        return
                     }
                     guard phase.isCleaning else { return }
                     positionWindow(on: location.screen)
@@ -300,16 +303,16 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         } catch FinderDesktop.LookupError.accessDenied {
-            finish("I need Accessibility access.")
+            finish(language.text("I need Accessibility access.", "Нужно разрешение «Универсальный доступ»."))
             return
         } catch {
-            finish("I couldn't find the desktop icons.")
+            finish(language.text("I couldn't find the desktop icons.", "Не удалось найти значки рабочего стола."))
             return
         }
 
-        var message = isDemo ? "Phew! Demo complete." : "Phew! Screenshots in the Trash: \(moved)"
-        if skipped > 0 { message += " · Skipped: \(skipped)" }
-        if failed > 0 { message += " · Failed: \(failed)" }
+        var message = isDemo ? language.text("Phew! Demo complete.", "Уф! Демо окончено.") : language.text("Phew! Screenshots in the Trash: \(moved)", "Уф! Снимков в Корзине: \(moved)")
+        if skipped > 0 { message += language.text(" · Skipped: \(skipped)", " · Пропущено: \(skipped)") }
+        if failed > 0 { message += language.text(" · Failed: \(failed)", " · Ошибок: \(failed)") }
         finish(message)
     }
 
@@ -341,7 +344,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                       sceneFrame(on: location.screen) == window.frame, location.point == point,
                       try file.moveToTrash() != nil else {
                     skipped += 1
-                    scene.message = "That icon moved. I'll skip it."
+                    scene.message = language.text("That icon moved. I'll skip it.", "Значок переместился. Пропущу.")
                     return
                 }
             } else {
@@ -351,7 +354,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             moved += 1
         } catch {
             failed += 1
-            scene.message = "Aw… That one got away."
+            scene.message = language.text("Aw… That one got away.", "Эх… Сорвался.")
         }
     }
 
@@ -361,8 +364,12 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         scene.fileImage = nil
         status.title = message
         stopItem.isEnabled = false
-        if case .arriving = phase {
-            hideScene()
+        if case .arriving(let motion, _) = phase {
+            // Walk back from the current entrance pose when interrupted.
+            let now = ProcessInfo.processInfo.systemUptime
+            let progress = min(motion.duration, max(0, now - since))
+            since = now - (1.6 + motion.duration - progress)
+            phase = .farewell
             return
         }
         phase = .farewell
@@ -376,6 +383,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer = nil
         phase = .idle
         window.orderOut(nil)
+        NSApp.terminate(nil)
     }
 }
 
@@ -392,6 +400,6 @@ struct PixelDed {
         let delegate = CleanerApp()
         app.setActivationPolicy(.accessory)
         app.delegate = delegate
-        app.run()
+        withExtendedLifetime(delegate) { app.run() }
     }
 }

@@ -17,4 +17,4 @@ run_test() {
 
 run_test DesktopPNGTests Sources/DesktopPNG.swift
 run_test DesktopMotionTests Sources/FishingMotion.swift Sources/FinderDesktop.swift
-run_test CleanupScheduleTests Sources/CleanupScheduler.swift
+run_test SessionTests Sources/AppLanguage.swift Sources/LegacySchedule.swift
