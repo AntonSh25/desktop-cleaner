@@ -43,6 +43,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
     private var failed = 0
     private var skipped = 0
     private var isDemo = false
+    private var offerSchedule = false
+    private let scheduledLaunch = CommandLine.arguments.contains("--scheduled")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
@@ -62,7 +64,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             alert.runModal()
         }
 
-        if CommandLine.arguments.contains("--scheduled") {
+        if scheduledLaunch {
             guard case .scheduled = try? CleanupScheduler().configuration() else {
                 NSApp.terminate(nil)
                 return
@@ -120,7 +122,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
                 if selected >= 2 { scene.pack = packs[selected - 2] }
                 scene.wizard = selected != 1
                 beginSession(demo: true)
-            case .alertSecondButtonReturn: beginSession(demo: false)
+            case .alertSecondButtonReturn:
+                guard let items = manualCleanupPreview() else { continue }
+                beginSession(demo: false, reviewed: items)
             case .alertThirdButtonReturn:
                 selected = picker.indexOfSelectedItem
                 language = language == .en ? .ru : .en
@@ -132,6 +136,54 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func manualCleanupPreview() -> [WorkItem]? {
+        let items: [WorkItem]
+        do {
+            items = try workItems(demo: false, in: .zero)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = language.text("Could not read the Desktop", "Не удалось прочитать рабочий стол")
+            alert.informativeText += language.text(
+                "\nAllow Desktop access in System Settings → Privacy & Security → Files and Folders, then try again.",
+                "\nРазрешите доступ в системных настройках → Конфиденциальность и безопасность → Файлы и папки и повторите попытку.")
+            alert.runModal()
+            return nil
+        }
+        let alert = NSAlert()
+        if items.isEmpty {
+            alert.messageText = language.text("No matching PNG screenshots", "Подходящих PNG-снимков нет")
+            alert.runModal()
+            return nil
+        }
+        alert.messageText = language.text("Screenshots found: \(items.count)", "Найдено снимков: \(items.count)")
+        let names = items.prefix(5).map(\.label).joined(separator: "\n")
+        let remaining = items.count > 5 ? language.text("\n…and \(items.count - 5) more", "\n…и ещё \(items.count - 5)") : ""
+        alert.informativeText = names + remaining + language.text(
+            "\n\nMove visible matching icons to the Trash? You can restore the files in Finder.",
+            "\n\nПереместить снимки с видимыми значками в Корзину? Их можно вернуть через Finder.")
+        alert.addButton(withTitle: language.text("Move to Trash", "Переместить в Корзину"))
+        alert.addButton(withTitle: language.text("Cancel", "Отмена")).keyEquivalent = "\u{1b}"
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        if !finder.hasAccess {
+            let access = NSAlert()
+            access.messageText = language.text("Allow access to Finder icons", "Разрешите доступ к значкам Finder")
+            access.informativeText = language.text(
+                "Enable Desktop Cleaner in Accessibility so Grandpa can locate each screenshot. Cleanup will continue when permission is granted.",
+                "Включите Desktop Cleaner в разделе «Универсальный доступ», чтобы дед мог найти значки снимков. После выдачи разрешения уборка продолжится.")
+            access.addButton(withTitle: language.text("Cancel", "Отмена"))
+            _ = finder.requestAccess()
+            let timer = Timer(timeInterval: 0.6, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if self?.finder.hasAccess == true { NSApp.stopModal(withCode: .alertSecondButtonReturn) }
+                }
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            defer { timer.invalidate() }
+            guard access.runModal() == .alertSecondButtonReturn, finder.hasAccess else { return nil }
+        }
+        return items
+    }
+
     @objc private func editSchedule() {
         let scheduler = CleanupScheduler()
         do {
@@ -139,7 +191,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             var notice: String?
             switch try scheduler.configuration() {
             case .disabled: time = nil
-            case .scheduled(let saved): time = saved
+            case .scheduled(let saved):
+                time = saved
+                notice = nextRunDescription(saved)
             case .inactive(let saved):
                 time = saved
                 notice = language.text("Inactive. Save to enable again.", "Расписание неактивно. Сохраните, чтобы включить его снова.")
@@ -148,12 +202,28 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
                 notice = language.text("The schedule needs repair. Save to replace or remove it.", "Расписание повреждено. Сохраните, чтобы заменить или удалить его.")
             }
             let dialog = ScheduleDialog(time: time, language: language, notice: notice)
-            if dialog.run() { try scheduler.save(dialog.time) }
+            if dialog.run() {
+                let chosen = dialog.time
+                try scheduler.save(chosen)
+                let confirmation = NSAlert()
+                confirmation.messageText = chosen.flatMap(nextRunDescription)
+                    ?? language.text("Daily cleanup is off", "Ежедневная уборка выключена")
+                confirmation.runModal()
+            }
         } catch {
             let alert = NSAlert(error: error)
             alert.messageText = language.text("Could not update the schedule", "Не удалось обновить расписание")
             alert.runModal()
         }
+    }
+
+    private func nextRunDescription(_ time: CleanupScheduler.Time) -> String? {
+        guard let date = time.nextRun() else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language == .ru ? "ru_RU" : "en_US")
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return language.text("Next cleanup: ", "Следующая уборка: ") + formatter.string(from: date)
     }
 
     @objc private func openCharacters() {
@@ -165,7 +235,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func beginSession(demo: Bool) {
+    private func beginSession(demo: Bool, reviewed: [WorkItem]? = nil) {
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.addItem(status)
@@ -185,7 +255,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         statusItem.button?.image = PixelArt.menuIcon()
         statusItem.button?.toolTip = DesktopCleaner.name
         statusItem.menu = menu
-        start(demo: demo)
+        start(demo: demo, reviewed: reviewed)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -236,7 +306,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         return CGRect(x: left, y: visible.minY, width: visible.maxX - left, height: visible.height)
     }
 
-    private func start(demo: Bool) {
+    private func start(demo: Bool, reviewed: [WorkItem]?) {
         guard let screen = NSScreen.screens.first else {
             NSApp.terminate(nil)
             return
@@ -252,7 +322,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         scene.message = ""
         positionWindow(on: screen)
         let arrival = EntranceAndExitMotion(home: scene.home, leftEdge: scene.bounds.minX)
-        let work = Result { try workItems(demo: demo, in: scene.bounds) }
+        let work = Result { try reviewed ?? workItems(demo: demo, in: scene.bounds) }
         phase = .arriving(arrival, work)
         scene.show(arrival.arrivalFrame(at: 0))
         status.title = scene.wizard ? language.text("The wizard approaches…", "Маг уже идёт…")
@@ -297,7 +367,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             finish(language.text("Ahem… No PNG screenshots to catch.", "Кхм… На рабочем столе нет PNG-снимков."))
             return
         }
-        if !isDemo && !finder.requestAccess() {
+        if !isDemo && !finder.hasAccess {
             finish(language.text("I need Accessibility access.", "Нужно разрешение «Универсальный доступ»."))
             return
         }
@@ -402,6 +472,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         var message = isDemo ? language.text("Phew! Demo complete.", "Уф! Демо окончено.") : language.text("Phew! Screenshots in the Trash: \(moved)", "Уф! Снимков в Корзине: \(moved)")
         if skipped > 0 { message += language.text(" · Skipped: \(skipped)", " · Пропущено: \(skipped)") }
         if failed > 0 { message += language.text(" · Failed: \(failed)", " · Ошибок: \(failed)") }
+        offerSchedule = !isDemo && !scheduledLaunch && moved > 0 && failed == 0
+            && !UserDefaults.standard.bool(forKey: "didOfferDailySchedule")
         finish(message)
     }
 
@@ -472,6 +544,21 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         timer = nil
         phase = .idle
         window.orderOut(nil)
+        if offerSchedule, case .disabled = try? CleanupScheduler().configuration() {
+            UserDefaults.standard.set(true, forKey: "didOfferDailySchedule")
+            let prompt = NSAlert()
+            prompt.messageText = language.text("Schedule the next cleanup?", "Убирать снимки каждый день?")
+            prompt.informativeText = language.text("Files moved to Trash: \(moved). You can restore them in Finder.", "Снимков в Корзине: \(moved). Их можно вернуть через Finder.")
+            prompt.addButton(withTitle: language.text("Done", "Готово"))
+            prompt.addButton(withTitle: language.text("Set a time…", "Выбрать время…"))
+            let timeout = Timer(timeInterval: 15, repeats: false) { _ in
+                MainActor.assumeIsolated { NSApp.stopModal(withCode: .alertFirstButtonReturn) }
+            }
+            RunLoop.main.add(timeout, forMode: .modalPanel)
+            let response = prompt.runModal()
+            timeout.invalidate()
+            if response == .alertSecondButtonReturn { editSchedule() }
+        }
         NSApp.terminate(nil)
     }
 }

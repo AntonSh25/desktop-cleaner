@@ -4,12 +4,13 @@
 
 A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish them into the Trash, or try a wizard with a red spell in the demo.
 
-## Install on your Mac
+**[Download for macOS · version 1.5.0 (PKG)](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.5.0/Desktop-Cleaner.pkg)**
 
-For macOS 13 and later, on Apple silicon and Intel. Open the [latest release](https://github.com/AntonSh25/desktop-cleaner/releases/latest) and check the download format.
+macOS 13 or later · Intel and Apple silicon
 
-- **DMG** — open the disk image, drag Desktop Cleaner onto Applications, and launch the app from Applications. This format is configured for signed and notarized releases.
-- **Version 1.5.0 PKG** — double-click the package and follow the installer. This earlier release has no Developer ID signature or Apple notarization. macOS may block it on first open.
+The current 1.5.0 release has no Developer ID signature or Apple notarization. macOS may block it on first open. Open the downloaded package and follow the installer, then launch Desktop Cleaner from Applications.
+
+![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
 
 ## Schedule daily cleanup
 
@@ -35,7 +36,7 @@ At startup the app loads up to 32 valid packs in folder-name order. Invalid pack
 
 Choose **Clean Up Screenshots** to move matching files to the macOS Trash. The app looks only at visible, regular PNG files directly on the Desktop with a dated English or Russian screenshot name, such as `Screenshot 2026-11-24 at 12.34.56.png`. Selection uses the filename. A matching name can also belong to a manually created file. Hidden files, folders and symbolic links are skipped.
 
-macOS may request Desktop access to list and move files, and Accessibility access to locate icons in Finder. Only real cleanup uses these permissions. If prompted, grant access in System Settings → Privacy & Security, then reopen the app and choose cleanup. An icon must be visible on a connected screen. Files whose identity or position has changed before pickup are skipped.
+macOS requests Desktop access to read screenshots and Accessibility access to locate icons in Finder. The demo uses mock icons. In the source build, you can review the count and names before manual cleanup. Grant Accessibility access while its dialog is open to continue. After your first successful cleanup, you can set a daily time.
 
 Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
 

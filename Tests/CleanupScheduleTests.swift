@@ -37,6 +37,12 @@ struct CleanupScheduleTests {
         }
 
         let first = CleanupScheduler.Time(hour: 20, minute: 30)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let now = utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 20, minute: 29))!
+        let tonight = now.addingTimeInterval(60)
+        precondition(first.nextRun(after: now, calendar: utc) == tonight)
+        precondition(first.nextRun(after: tonight, calendar: utc) == tonight.addingTimeInterval(86400))
         let changed = CleanupScheduler.Time(hour: 7, minute: 15)
         try expect(.disabled, in: scheduler)
         try scheduler.save(first)

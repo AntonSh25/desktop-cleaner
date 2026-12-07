@@ -9,6 +9,8 @@ final class FinderDesktop {
 
     private var lastIcon: (file: URL, element: AXUIElement)?
 
+    var hasAccess: Bool { AXIsProcessTrusted() }
+
     func requestAccess() -> Bool {
         AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }

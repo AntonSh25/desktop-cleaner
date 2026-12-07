@@ -9,6 +9,12 @@ struct CleanupScheduler {
         var isValid: Bool { (0...23).contains(hour) && (0...59).contains(minute) }
         var formatted: String { String(format: "%02d:%02d", hour, minute) }
 
+        func nextRun(after date: Date = Date(), calendar: Calendar = .current) -> Date? {
+            guard isValid else { return nil }
+            return calendar.nextDate(after: date, matching: DateComponents(hour: hour, minute: minute, second: 0),
+                                     matchingPolicy: .nextTime)
+        }
+
         private enum CodingKeys: String, CodingKey {
             case hour = "Hour"
             case minute = "Minute"
