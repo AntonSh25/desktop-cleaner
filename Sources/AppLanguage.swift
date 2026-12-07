@@ -16,5 +16,4 @@ enum AppLanguage: String {
     }
 
     func text(_ english: String, _ russian: String) -> String { self == .ru ? russian : english }
-    var name: String { text("Pixel Grandpa", "Пиксельный дед") }
 }

@@ -1,8 +1,8 @@
-# Pixel Grandpa
+# Desktop Cleaner
 
 [По-русски](README.ru.md)
 
-A tiny native macOS app. A pixel-art grandpa fishes screenshot icons off your desktop and drops their files into the Trash.
+A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish them into the Trash, or try a wizard with a red spell in the demo.
 
 ## Try it
 
@@ -10,7 +10,7 @@ On a Mac running macOS 13 or later, download and extract the source ZIP from Git
 
 ```sh
 bash build.sh
-open "./Pixel Grandpa.app"
+open "./Desktop Cleaner.app"
 ```
 
 Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.

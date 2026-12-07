@@ -79,7 +79,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         var wizardDemo = true
         while true {
             let alert = NSAlert()
-            alert.messageText = language.name
+            alert.messageText = DesktopCleaner.name
             alert.informativeText = language.text(
                 "Try the animation, or move desktop PNG screenshots to the Trash. The app quits after each run.",
                 "Посмотрите анимацию или переместите PNG-снимки рабочего стола в Корзину. После этого приложение закроется.")
@@ -127,7 +127,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: language.text("Quit", "Выйти"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = PixelArt.menuIcon()
-        statusItem.button?.toolTip = language.name
+        statusItem.button?.toolTip = DesktopCleaner.name
         statusItem.menu = menu
         start(demo: demo)
     }
@@ -420,7 +420,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct PixelDed {
+struct DesktopCleaner {
+    static let name = "Desktop Cleaner"
+
     @MainActor
     static func main() throws {
         if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--write-icon" {

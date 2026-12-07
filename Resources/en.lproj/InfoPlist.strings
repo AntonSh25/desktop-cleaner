@@ -1,2 +1,2 @@
-"CFBundleDisplayName" = "Pixel Grandpa";
-"NSDesktopFolderUsageDescription" = "Pixel Grandpa needs Desktop access to move PNG screenshots to the Trash.";
+"CFBundleDisplayName" = "Desktop Cleaner";
+"NSDesktopFolderUsageDescription" = "Desktop Cleaner needs Desktop access to move PNG screenshots to the Trash.";

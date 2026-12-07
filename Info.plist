@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>PixelDed</string>
+    <string>DesktopCleaner</string>
     <key>CFBundleIdentifier</key>
     <string>local.antonsatasov.pixel-ded</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleName</key>
-    <string>Pixel Grandpa</string>
+    <string>Desktop Cleaner</string>
     <key>CFBundleDisplayName</key>
-    <string>Pixel Grandpa</string>
+    <string>Desktop Cleaner</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
@@ -25,7 +25,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSDesktopFolderUsageDescription</key>
-    <string>Pixel Grandpa needs Desktop access to move PNG screenshots to the Trash.</string>
+    <string>Desktop Cleaner needs Desktop access to move PNG screenshots to the Trash.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

@@ -4,7 +4,7 @@ import Foundation
 struct DesktopPNGTests {
     static func main() throws {
         let fm = FileManager.default
-        let sandbox = fm.temporaryDirectory.appendingPathComponent("PixelDedTest-Screenshot-\(UUID())")
+        let sandbox = fm.temporaryDirectory.appendingPathComponent("DesktopCleanerTest-Screenshot-\(UUID())")
         try fm.createDirectory(at: sandbox, withIntermediateDirectories: false)
         defer { try? fm.removeItem(at: sandbox) }
 
