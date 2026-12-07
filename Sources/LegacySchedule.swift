@@ -35,7 +35,7 @@ struct LegacySchedule {
                 userInfo: [NSLocalizedDescriptionKey: result.diagnostic])
     }
 
-    private static func runLaunchctl(_ arguments: [String]) throws -> LaunchctlResult {
+    static func runLaunchctl(_ arguments: [String]) throws -> LaunchctlResult {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")

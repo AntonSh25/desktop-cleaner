@@ -1,0 +1,25 @@
+name: Publish macOS installer
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: bash test.sh
+      - run: bash package.sh
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
+          cd .build
+          shasum -a 256 Desktop-Cleaner.pkg > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" Desktop-Cleaner.pkg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Desktop Cleaner ${GITHUB_REF_NAME}" --notes "Universal macOS installer for Apple silicon and Intel. Requires macOS 13 or later. Installs in Applications. Optional daily cleanup. This package is not Developer ID signed or notarized."

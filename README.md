@@ -4,16 +4,17 @@
 
 A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish them into the Trash, or try a wizard with a red spell in the demo.
 
-## Try it
+## Install on your Mac
 
-On a Mac running macOS 13 or later, download and extract the source ZIP from GitHub or clone the repository. Install Xcode 15 or later or the corresponding Command Line Tools. In Terminal, open the project directory and run:
+On macOS 13 or later, download **Desktop-Cleaner.pkg** from the [latest release](https://github.com/AntonSh25/desktop-cleaner/releases/latest). The package supports Apple silicon and Intel. Double-click it, follow the installer, then open **Desktop Cleaner** from **Applications**. Installation may require an administrator password.
 
-```sh
-bash build.sh
-open "./Desktop Cleaner.app"
-```
+The package ships without Developer ID signing or Apple notarization. macOS may block the installer or app on first open.
 
-Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
+## Schedule daily cleanup
+
+Run a manual cleanup once and grant the requested permissions. In the startup window, select **Daily schedule…**, check **Clean up every day**, choose a local time, and click **Save**. You can then quit. While you are signed in, macOS launches cleanup and the app exits after its animation. If the Mac sleeps through the scheduled time, it may run after waking. To disable it, uncheck the box and save. Scheduling is off by default.
+
+Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice.
 
 ## Add a character without rebuilding
 
@@ -37,15 +38,16 @@ macOS may request Desktop access to list and move files, and Accessibility acces
 
 Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
 
-There is no network client, telemetry, login item or daily scheduler. On launch, the app checks for its previous daily cleanup job and removes it if present. If macOS reports a migration error, resolve it before uninstalling. To uninstall, quit and move the app to the Trash. You can revoke its permissions in System Settings.
+Before uninstalling, disable daily cleanup in the schedule dialog, quit, and move the app to the Trash. You can revoke its permissions in System Settings.
 
 ## Development and sharing
 
 ```sh
 bash test.sh
 bash build.sh
+bash package.sh
 ```
 
-The tests use temporary files and a simulated legacy scheduler. The build uses Apple system frameworks and produces a locally signed app for the build Mac’s architecture. Share the source with friends so they can build on their Macs. The local build has no Developer ID signature or Apple notarization.
+Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac. The packaging script produces a universal installer at `.build/Desktop-Cleaner.pkg`.
 
 [MIT license](LICENSE)

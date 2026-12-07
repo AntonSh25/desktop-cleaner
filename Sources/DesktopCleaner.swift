@@ -62,6 +62,14 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             alert.runModal()
         }
 
+        if CommandLine.arguments.contains("--scheduled") {
+            guard case .scheduled = try? CleanupScheduler().configuration() else {
+                NSApp.terminate(nil)
+                return
+            }
+            beginSession(demo: false)
+            return
+        }
         if CommandLine.arguments.contains("--wizard-demo") {
             scene.wizard = true
             beginSession(demo: true)
@@ -95,7 +103,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             picker.sizeToFit()
             let folder = NSButton(title: language.text("Characters folder…", "Папка персонажей…"),
                                   target: self, action: #selector(openCharacters))
-            let controls = NSStackView(views: [picker, folder])
+            let schedule = NSButton(title: language.text("Daily schedule…", "Расписание…"),
+                                    target: self, action: #selector(editSchedule))
+            let controls = NSStackView(views: [picker, folder, schedule])
             controls.orientation = .vertical
             controls.alignment = .leading
             controls.setFrameSize(controls.fittingSize)
@@ -119,6 +129,30 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             default: NSApp.terminate(nil)
             }
             return
+        }
+    }
+
+    @objc private func editSchedule() {
+        let scheduler = CleanupScheduler()
+        do {
+            let time: CleanupScheduler.Time?
+            var notice: String?
+            switch try scheduler.configuration() {
+            case .disabled: time = nil
+            case .scheduled(let saved): time = saved
+            case .inactive(let saved):
+                time = saved
+                notice = language.text("Inactive. Save to enable again.", "Расписание неактивно. Сохраните, чтобы включить его снова.")
+            case .damaged:
+                time = nil
+                notice = language.text("The schedule needs repair. Save to replace or remove it.", "Расписание повреждено. Сохраните, чтобы заменить или удалить его.")
+            }
+            let dialog = ScheduleDialog(time: time, language: language, notice: notice)
+            if dialog.run() { try scheduler.save(dialog.time) }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = language.text("Could not update the schedule", "Не удалось обновить расписание")
+            alert.runModal()
         }
     }
 

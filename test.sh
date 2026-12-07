@@ -19,3 +19,4 @@ run_test DesktopPNGTests Sources/DesktopPNG.swift
 run_test DesktopMotionTests Sources/WizardSpell.swift Sources/FishingMotion.swift Sources/FinderDesktop.swift
 run_test SessionTests Sources/AppLanguage.swift Sources/LegacySchedule.swift
 run_test CharacterPackTests Sources/CharacterPack.swift
+run_test CleanupScheduleTests Sources/CleanupScheduler.swift Sources/LegacySchedule.swift
