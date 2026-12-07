@@ -15,6 +15,18 @@ open "./Desktop Cleaner.app"
 
 Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
 
+## Create your own character with AI
+
+Download and extract the source, then open the project folder in your AI coding assistant. Describe what your character looks like and what happens to an icon. You can attach a sketch. Copy this prompt and make it your own:
+
+> Add a third demo character to Desktop Cleaner: a ginger cat in a yellow raincoat. Have it blow a soap bubble from its paw. When the bubble touches a mock icon, the icon should disappear. Draw the cat in the project's pixel-art style. Add it alongside the grandpa and wizard in the English and Russian demo picker. Use mock icons and preserve the grandpa's regular cleanup. Run the tests, build the app, and tell me how to preview the result.
+
+Characters are currently drawn in Swift and included when you build the app. For a working example, see the wizard's artwork and effect in [WizardArt.swift](Sources/WizardArt.swift) and the timing of its flight and impact in [WizardSpell.swift](Sources/WizardSpell.swift). [DesktopScene.swift](Sources/DesktopScene.swift) draws the character, and [DesktopCleaner.swift](Sources/DesktopCleaner.swift) handles the demo picker and removes the mock icon on impact.
+
+To try your character, run `bash test.sh` followed by `bash build.sh`. Open the freshly built app in the project folder, select your character, and click **Demo**.
+
+**Want to share your character?** Fork the repository on GitHub, commit your changes on a branch in your fork, and open a pull request against the main project. Include a GIF or short demo video, preview instructions, and the checks you ran. For added artwork, credit the creator and identify the license that allows redistribution in the project.
+
 ## Clean your desktop
 
 Choose **Clean Up Screenshots** to move matching files to the macOS Trash. The app looks only at visible, regular PNG files directly on the Desktop with a dated English or Russian screenshot name, such as `Screenshot 2026-11-24 at 12.34.56.png`. Selection uses the filename. A matching name can also belong to a manually created file. Hidden files, folders and symbolic links are skipped.
