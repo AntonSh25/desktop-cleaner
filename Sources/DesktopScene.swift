@@ -14,6 +14,7 @@ final class DesktopScene: NSView {
             }
         }
     }
+    var wizard = false
     var fileImage: NSImage?
     private var artwork = FishingFrame(feet: .zero)
 
@@ -30,17 +31,26 @@ final class DesktopScene: NSView {
         let bin = binPosition(for: artwork)
 
         context.setFillColor(NSColor.black.withAlphaComponent(0.23).cgColor)
-        context.fillEllipse(in: CGRect(x: bin.x - 4, y: home.y - 5, width: 62, height: 11))
+        if !wizard {
+            context.fillEllipse(in: CGRect(x: bin.x - 4, y: home.y - 5, width: 62, height: 11))
+        }
         context.fillEllipse(in: CGRect(x: feet.x - 31, y: feet.y - 5, width: 58, height: 12))
 
-        PixelArt.trashCan(in: context, at: CGPoint(x: bin.x.rounded(), y: bin.y.rounded()), scale: 3,
+        if !wizard {
+            PixelArt.trashCan(in: context, at: CGPoint(x: bin.x.rounded(), y: bin.y.rounded()), scale: 3,
                           open: artwork.lidOpen)
+        }
         for center in demoIcons {
             drawPixelFile(in: context, center: center, size: 52)
         }
         if let line = artwork.line { drawRod(line, in: context) }
-        PixelArt.grandpa(in: context, at: CGPoint(x: feet.x.rounded() - 48, y: feet.y.rounded()), scale: 4,
+        if wizard {
+            WizardArt.draw(in: context, frame: artwork)
+            if let spell = artwork.spell { WizardArt.flash(in: context, frame: spell) }
+        } else {
+            PixelArt.grandpa(in: context, at: CGPoint(x: feet.x.rounded() - 48, y: feet.y.rounded()), scale: 4,
                          facingLeft: artwork.facingLeft, pose: artwork.pose)
+        }
         if let file = artwork.file {
             if let fileImage {
                 fileImage.draw(in: iconRect(center: file.center, size: file.size))
@@ -66,6 +76,7 @@ final class DesktopScene: NSView {
             area = area.union(CGRect(x: line.hook.x - 6, y: line.hook.y - line.sag - 6,
                                      width: 12, height: line.sag + 12))
         }
+        if let spell = frame.spell { area = area.union(iconRect(center: spell.spark, size: 44)) }
         return area
     }
 

@@ -11,11 +11,12 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
     private enum Phase {
         case idle, gettingReady, farewell
         case arriving(EntranceAndExitMotion, Result<[WorkItem], Error>)
+        case casting(WizardSpell)
         case fishing(WorkItem, FishingMotion)
 
         var isCleaning: Bool {
             switch self {
-            case .arriving, .gettingReady, .fishing: true
+            case .arriving, .gettingReady, .fishing, .casting: true
             case .idle, .farewell: false
             }
         }
@@ -61,6 +62,11 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             alert.runModal()
         }
 
+        if CommandLine.arguments.contains("--wizard-demo") {
+            scene.wizard = true
+            beginSession(demo: true)
+            return
+        }
         if CommandLine.arguments.contains("--demo") {
             beginSession(demo: true)
             return
@@ -70,20 +76,30 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
 
     private func chooseSession() {
         NSApp.activate(ignoringOtherApps: true)
+        var wizardDemo = true
         while true {
             let alert = NSAlert()
             alert.messageText = language.name
             alert.informativeText = language.text(
                 "Try the animation, or move desktop PNG screenshots to the Trash. The app quits after each run.",
                 "Посмотрите анимацию или переместите PNG-снимки рабочего стола в Корзину. После этого приложение закроется.")
+            let picker = NSPopUpButton()
+            picker.addItems(withTitles: [language.text("Wizard demo", "Демо с магом"),
+                                         language.text("Grandpa demo", "Демо с дедом")])
+            picker.selectItem(at: wizardDemo ? 0 : 1)
+            picker.sizeToFit()
+            alert.accessoryView = picker
             alert.addButton(withTitle: language.text("Demo", "Демо"))
             alert.addButton(withTitle: language.text("Clean Up Screenshots", "Убрать снимки"))
             alert.addButton(withTitle: language == .en ? "Русский" : "English")
             alert.addButton(withTitle: language.text("Quit", "Выйти")).keyEquivalent = "\u{1b}"
             switch alert.runModal() {
-            case .alertFirstButtonReturn: beginSession(demo: true)
+            case .alertFirstButtonReturn:
+                scene.wizard = picker.indexOfSelectedItem == 0
+                beginSession(demo: true)
             case .alertSecondButtonReturn: beginSession(demo: false)
             case .alertThirdButtonReturn:
+                wizardDemo = picker.indexOfSelectedItem == 0
                 language = language == .en ? .ru : .en
                 language.save()
                 continue
@@ -107,7 +123,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         soundItem.action = #selector(toggleSound)
         soundItem.target = self
         soundItem.state = soundEnabled ? .on : .off
-        menu.addItem(soundItem)
+        if !scene.wizard { menu.addItem(soundItem) }
         menu.addItem(withTitle: language.text("Quit", "Выйти"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = PixelArt.menuIcon()
@@ -183,7 +199,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         let work = Result { try workItems(demo: demo, in: scene.bounds) }
         phase = .arriving(arrival, work)
         scene.show(arrival.arrivalFrame(at: 0))
-        status.title = language.text("Grandpa's on his way…", "Дед уже идёт…")
+        status.title = scene.wizard ? language.text("The wizard approaches…", "Маг уже идёт…")
+                                   : language.text("Grandpa's on his way…", "Дед уже идёт…")
         stopItem.isEnabled = true
         window.orderFrontRegardless()
         since = ProcessInfo.processInfo.systemUptime
@@ -209,7 +226,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
     private func prepare(_ work: Result<[WorkItem], Error>) {
         phase = .gettingReady
         scene.message = language.text("Ahem…", "Кхм…")
-        if soundEnabled { sigh?.play() }
+        if soundEnabled && !scene.wizard { sigh?.play() }
 
         do {
             pending = try work.get()[...]
@@ -255,6 +272,13 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             if elapsed >= 0.75 {
                 next()
             }
+        case .casting(let spell):
+            let flash = spell.frame(at: elapsed)
+            if flash.hit, scene.demoIcons.contains(spell.target) {
+                scene.demoIcons.removeAll { $0 == spell.target }
+            }
+            scene.show(FishingFrame(feet: spell.feet, spell: flash))
+            if elapsed >= spell.end { next() }
         case .fishing(let item, let motion):
             if !didLift && elapsed >= motion.lift {
                 didLift = true
@@ -298,7 +322,15 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
                     return
                 }
                 if let point = item.demoPoint {
-                    cast(to: point, item: item)
+                    if scene.wizard {
+                        let spell = WizardSpell(feet: scene.home, target: point)
+                        phase = .casting(spell)
+                        since = ProcessInfo.processInfo.systemUptime
+                        scene.message = item.label
+                        scene.show(FishingFrame(feet: scene.home, spell: spell.frame(at: 0)))
+                    } else {
+                        cast(to: point, item: item)
+                    }
                     return
                 }
             }

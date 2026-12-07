@@ -14,6 +14,7 @@ struct FishingFrame {
     var line: Line?
     var file: CarriedIcon?
     var binPosition: CGPoint?
+    var spell: WizardSpell.Frame?
     var lidOpen = false
 
     struct Line {

@@ -13,7 +13,7 @@ bash build.sh
 open "./Pixel Grandpa.app"
 ```
 
-Choose **Demo** to watch the animation with three imaginary files. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
+Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice. You can move the built app to Applications and double-click it next time.
 
 ## Clean your desktop
 
