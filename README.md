@@ -6,9 +6,10 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 ## Install on your Mac
 
-On macOS 13 or later, download **Desktop-Cleaner.pkg** from the [latest release](https://github.com/AntonSh25/desktop-cleaner/releases/latest). The package supports Apple silicon and Intel. Double-click it, follow the installer, then open **Desktop Cleaner** from **Applications**. Installation may require an administrator password.
+For macOS 13 and later, on Apple silicon and Intel. Open the [latest release](https://github.com/AntonSh25/desktop-cleaner/releases/latest) and check the download format.
 
-The package ships without Developer ID signing or Apple notarization. macOS may block the installer or app on first open.
+- **DMG** — open the disk image, drag Desktop Cleaner onto Applications, and launch the app from Applications. This format is configured for signed and notarized releases.
+- **Version 1.5.0 PKG** — double-click the package and follow the installer. This earlier release has no Developer ID signature or Apple notarization. macOS may block it on first open.
 
 ## Schedule daily cleanup
 
@@ -51,3 +52,11 @@ bash package.sh
 Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac. The packaging script produces a universal installer at `.build/Desktop-Cleaner.pkg`.
 
 [MIT license](LICENSE)
+
+## Release packaging
+
+Build a local disk image with `bash package.sh --preview-dmg`. Open the image and drag Desktop Cleaner onto the Applications shortcut. Previews are ad-hoc signed. Version 1.5.0 is the earlier PKG release.
+
+New release tags publish a universal DMG after Apple notarization and Gatekeeper checks. For a local release build, set `SIGNING_IDENTITY` to your Developer ID Application identity and `NOTARY_PROFILE` to a saved notarytool keychain profile, then run `bash package.sh --release-dmg`.
+
+For GitHub Actions, set repository variable `DEVELOPER_ID_APPLICATION` to that identity and secrets `DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_API_KEY_BASE64` (the App Store Connect team API private key), `NOTARY_KEY_ID`, and `NOTARY_ISSUER_ID`. Update Info.plist and push the matching version tag.
