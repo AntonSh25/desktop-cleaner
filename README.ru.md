@@ -8,6 +8,16 @@
 
 macOS 13 и новее · Intel и Apple silicon
 
+### Через Терминал
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh | /bin/bash
+```
+
+Нужны Xcode Command Line Tools (если их ещё нет, выполните `xcode-select --install`). Скрипт загружает исходники версии 1.5.2, собирает приложение в локальной системе, устанавливает в `~/Applications/Desktop Cleaner.app` и открывает его. Права администратора не нужны. Для повторной установки закройте приложение и выполните ту же команду. Если переносите приложение из другой папки, заново сохраните расписание. [Посмотреть скрипт](install.sh).
+
+### Через Finder
+
 **[Скачать Desktop Cleaner 1.5.2 для macOS (.dmg)](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/downloads/Desktop-Cleaner-1.5.2.dmg)**
 
 Откройте скачанный образ, перетащите Desktop Cleaner на ярлык Applications и запустите приложение из «Программ». Для проверки нажмите **Демо**. Сборка из исходников и Терминал не требуются.

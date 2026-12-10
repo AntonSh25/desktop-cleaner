@@ -8,6 +8,16 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
+### From Terminal
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh | /bin/bash
+```
+
+Requires Xcode Command Line Tools (run `xcode-select --install` if needed). The script downloads the pinned 1.5.2 source, builds locally, installs to `~/Applications/Desktop Cleaner.app`, and opens it. No administrator access is required. To reinstall, quit the app and run the same command. If switching from another installation path, save your schedule again. [Inspect the script](install.sh).
+
+### From Finder
+
 **[Download Desktop Cleaner 1.5.2 for macOS (.dmg)](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/downloads/Desktop-Cleaner-1.5.2.dmg)**
 
 Open the disk image, drag Desktop Cleaner onto Applications, and launch the app from Applications. Click **Demo** to try it. Installation requires no build tools or Terminal commands.

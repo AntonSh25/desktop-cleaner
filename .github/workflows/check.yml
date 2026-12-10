@@ -12,3 +12,10 @@ jobs:
       - run: bash test.sh
       - run: bash build.sh
       - run: codesign --verify --strict --verbose "Desktop Cleaner.app"
+      - name: Check Terminal installation and reinstall
+        env:
+          DESKTOP_CLEANER_INSTALL_DIR: ${{ runner.temp }}/Applications
+        run: |
+          /bin/bash install.sh --no-open
+          /bin/bash install.sh --no-open
+          codesign --verify --strict "$DESKTOP_CLEANER_INSTALL_DIR/Desktop Cleaner.app"
