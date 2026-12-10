@@ -576,7 +576,19 @@ struct DesktopCleaner {
 
         let app = NSApplication.shared
         let delegate = CleanerApp()
-        app.setActivationPolicy(.accessory)
+        if CommandLine.arguments.contains("--scheduled") {
+            app.setActivationPolicy(.accessory)
+        } else {
+            app.setActivationPolicy(.regular)
+            let menu = NSMenu()
+            let appItem = NSMenuItem()
+            menu.addItem(appItem)
+            let appMenu = NSMenu(title: name)
+            let title = AppLanguage.preferred().text("Quit Desktop Cleaner", "Завершить Desktop Cleaner")
+            appMenu.addItem(withTitle: title, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            appItem.submenu = appMenu
+            app.mainMenu = menu
+        }
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }

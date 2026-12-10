@@ -1,4 +1,4 @@
-name: Publish notarized macOS disk image
+name: Publish macOS disk image
 on:
   push:
     tags: ['v*']
@@ -16,42 +16,12 @@ jobs:
       - name: Check release version
         run: test "$GITHUB_REF_NAME" = "v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
       - run: bash test.sh
-      - name: Configure signing and notarization on this runner
-        env:
-          CERTIFICATE: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
-          API_KEY: ${{ secrets.NOTARY_API_KEY_BASE64 }}
-          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          ISSUER: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: |
-          : "${CERTIFICATE:?Missing Developer ID certificate}" "${API_KEY:?Missing notary key}" "${KEY_ID:?Missing key ID}" "${ISSUER:?Missing issuer}"
-          umask 077
-          keychain="$RUNNER_TEMP/release.keychain-db"
-          password="$(openssl rand -hex 32)"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 7200 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
-          echo "NOTARY_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
-          trap 'rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"' EXIT
-          printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/cert.p12"
-          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
-          printf '%s' "$API_KEY" | base64 -D > "$RUNNER_TEMP/notary.p8"
-          xcrun notarytool store-credentials desktop-cleaner --keychain "$keychain" --key "$RUNNER_TEMP/notary.p8" --key-id "$KEY_ID" --issuer "$ISSUER"
-      - name: Build, notarize and check the download
-        env:
-          SIGNING_IDENTITY: ${{ vars.DEVELOPER_ID_APPLICATION }}
-          NOTARY_PROFILE: desktop-cleaner
-        run: bash package.sh --release-dmg
+      - name: Build and verify universal disk image
+        run: bash package.sh
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd .build
           shasum -a 256 Desktop-Cleaner.dmg > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" Desktop-Cleaner.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Desktop Cleaner ${GITHUB_REF_NAME}" --notes "macOS 13+ · Apple silicon and Intel. Open the disk image, drag Desktop Cleaner into Applications, then launch it from Applications."
-      - name: Remove temporary keychain
-        if: always()
-        run: |
-          if [[ -f "$RUNNER_TEMP/release.keychain-db" ]]; then security delete-keychain "$RUNNER_TEMP/release.keychain-db"; fi
+          gh release create "$GITHUB_REF_NAME" Desktop-Cleaner.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Desktop Cleaner ${GITHUB_REF_NAME}" --notes "macOS 13+ · Apple silicon and Intel. Open the disk image, drag Desktop Cleaner into Applications, then launch it from Applications. This build is ad-hoc signed and has no Apple notarization."

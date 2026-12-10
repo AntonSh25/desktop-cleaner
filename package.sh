@@ -1,14 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-mode=${1:---pkg}
+mode=${1:---dmg}
 case "$mode" in
-    --pkg|--preview-dmg) ;;
+    --pkg|--dmg|--preview-dmg) ;;
     --release-dmg)
         : "${SIGNING_IDENTITY:?Provide a Developer ID Application identity}"
         : "${NOTARY_PROFILE:?Provide a notarytool keychain profile}"
         ;;
-    *) echo "Usage: bash package.sh [--pkg|--preview-dmg|--release-dmg]" >&2; exit 2 ;;
+    *) echo "Usage: bash package.sh [--dmg|--pkg|--preview-dmg|--release-dmg]" >&2; exit 2 ;;
 esac
 mkdir -p .build
 stage="$(mktemp -d "$PWD/.build/package.XXXXXX")"
@@ -58,9 +58,11 @@ if [[ "$mode" != --pkg ]]; then
     esac
     if [[ "$mode" == --release-dmg ]]; then
         spctl --assess --type execute "$mounted"
-        name=Desktop-Cleaner.dmg
-    else
+    fi
+    if [[ "$mode" == --preview-dmg ]]; then
         name=Desktop-Cleaner-preview.dmg
+    else
+        name=Desktop-Cleaner.dmg
     fi
     mv "$image" ".build/$name"
     exit 0

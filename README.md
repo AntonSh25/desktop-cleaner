@@ -10,6 +10,8 @@ macOS 13 or later · Intel and Apple silicon
 
 The current 1.5.0 release has no Developer ID signature or Apple notarization. macOS may block it on first open. Open the downloaded package and follow the installer, then launch Desktop Cleaner from Applications.
 
+To install from a DMG, open it in Finder, drag Desktop Cleaner onto Applications, and launch the app from Applications. Its icon appears in the Dock during interactive use.
+
 ![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
 
 ## Schedule daily cleanup
@@ -50,14 +52,10 @@ bash build.sh
 bash package.sh
 ```
 
-Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac. The packaging script produces a universal installer at `.build/Desktop-Cleaner.pkg`.
+Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac. The packaging script produces a universal installer at `.build/Desktop-Cleaner.dmg`.
 
 [MIT license](LICENSE)
 
 ## Release packaging
 
-Build a local disk image with `bash package.sh --preview-dmg`. Open the image and drag Desktop Cleaner onto the Applications shortcut. Previews are ad-hoc signed. Version 1.5.0 is the earlier PKG release.
-
-New release tags publish a universal DMG after Apple notarization and Gatekeeper checks. For a local release build, set `SIGNING_IDENTITY` to your Developer ID Application identity and `NOTARY_PROFILE` to a saved notarytool keychain profile, then run `bash package.sh --release-dmg`.
-
-For GitHub Actions, set repository variable `DEVELOPER_ID_APPLICATION` to that identity and secrets `DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_API_KEY_BASE64` (the App Store Connect team API private key), `NOTARY_KEY_ID`, and `NOTARY_ISSUER_ID`. Update Info.plist and push the matching version tag.
+Version tags publish an ad-hoc signed universal DMG. For an optional notarized build, set `SIGNING_IDENTITY` and `NOTARY_PROFILE`, then run `bash package.sh --release-dmg`.
