@@ -8,7 +8,7 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
-- **Version 1.5.0 (PKG).** Download the [1.5.0 installer](), open it, and follow the prompts. Launch Desktop Cleaner from Applications.
+- **Version 1.5.0 (PKG).** Download the [1.5.0 installer](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.5.0/Desktop-Cleaner.pkg), open it, and follow the prompts. Launch Desktop Cleaner from Applications.
 - **DMG from the current main branch.** Build the image using the commands under “Development and sharing”. Open `.build/Desktop-Cleaner.dmg` in Finder, drag Desktop Cleaner onto Applications, and launch the app from Applications. Its icon appears in the Dock during interactive use.
 
 These builds have no Developer ID signature. macOS may display a warning the first time you open a downloaded copy.
