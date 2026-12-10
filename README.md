@@ -8,14 +8,15 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
-### Homebrew
+### Homebrew (build on your Mac)
 
 ```sh
 brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
-brew install --cask antonsh25/desktop-cleaner/desktop-cleaner
+brew install --formula --build-from-source antonsh25/desktop-cleaner/desktop-cleaner
+desktop-cleaner
 ```
 
-Launch Desktop Cleaner from Applications. Homebrew installs the prebuilt app from the DMG. For the first-launch warning, see “From Finder”.
+Requires Xcode Command Line Tools. Run `desktop-cleaner` to open the app. If you previously installed the DMG with `brew install --cask`, run `brew update` first, then use the commands above. If you use scheduled cleanup, save the schedule again from the new copy.
 
 ### From Terminal
 

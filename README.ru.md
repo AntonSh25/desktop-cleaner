@@ -8,14 +8,15 @@
 
 macOS 13 и новее · Intel и Apple silicon
 
-### Homebrew
+### Homebrew (сборка на вашем Mac)
 
 ```sh
 brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
-brew install --cask antonsh25/desktop-cleaner/desktop-cleaner
+brew install --formula --build-from-source antonsh25/desktop-cleaner/desktop-cleaner
+desktop-cleaner
 ```
 
-Откройте Desktop Cleaner из «Программ». Homebrew устанавливает готовую сборку из DMG. Если macOS покажет предупреждение при первом запуске, см. раздел «Через Finder».
+Нужны Xcode Command Line Tools. Команда `desktop-cleaner` открывает окно приложения. Если ранее установили DMG через `brew install --cask`, сначала выполните `brew update`, затем используйте команды выше. Если пользовались расписанием, сохраните его заново из новой копии.
 
 ### Через Терминал
 
