@@ -2,7 +2,11 @@
 
 [По-русски](README.ru.md)
 
-A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish them into the Trash, or try a wizard with a red spell in the demo.
+A pixel-art grandpa walks onto your Mac desktop, casts a fishing line, and reels your screenshots into the Trash. Call him in when the desktop gets crowded, or give him a regular time to make his rounds.
+
+**Who would you put on your desktop?** Draw your cat or ask an AI agent to invent a character. In the demo, your creation walks on screen and makes a mock icon disappear with a wave.
+
+![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
 
 ## Install on macOS
 
@@ -14,27 +18,31 @@ curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/inst
 
 Requires Xcode Command Line Tools (run `xcode-select --install` if needed). The script downloads the pinned 1.5.2 source, builds locally, installs to `~/Applications/Desktop Cleaner.app`, and opens it. No administrator access is required. To reinstall, quit the app and run the same command. If switching from another installation path, save your schedule again. [Inspect the script](install.sh).
 
-![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
+## Put your own character on the desktop
 
-## Schedule daily cleanup
+Meet [Ginger Cat](Examples/Characters/ginger-cat), shown at rest and casting a spell. Two poses are enough to give a character a little personality. Add yours without rebuilding the app. In the demo, custom characters cast spells on three mock icons. Grandpa handles real screenshot cleanup.
 
-Run a manual cleanup once and grant the requested permissions. In the startup window, select **Daily schedule…**, check **Clean up every day**, choose a local time, and click **Save**. You can then quit. While you are signed in, macOS launches cleanup and the app exits after its animation. If the Mac sleeps through the scheduled time, it may run after waking. To disable it, uncheck the box and save. Scheduling is off by default.
+![Ginger Cat at rest](Examples/Characters/ginger-cat/sprite.png) ![Ginger Cat casting](Examples/Characters/ginger-cat/cast.png)
 
-Choose **Wizard demo** and click **Demo** to watch a robed wizard vanish three imaginary icons with red flashes. Select **Grandpa demo** to try fishing instead. Choose **Русский** to switch languages. The app remembers your choice.
+**Copy this prompt into an agent that can access files on your Mac.** Swap the first line for your own character idea.
 
-## Add a character without rebuilding
+```text
+My character is an astronomer owl in a blue cloak. When casting, she raises a wing holding a star chart.
+Create and install this pixel-art character for the Desktop Cleaner demo on my Mac.
 
-1. Click **Characters folder…** in the startup window. Finder opens `~/Library/Application Support/Desktop Cleaner/Characters/`.
-2. Try copying the whole [ginger-cat](Examples/Characters/ginger-cat) folder there. Its manifest should be at `Characters/ginger-cat/character.json`.
-3. Click **Quit**, reopen the app, select **Ginger Cat**, and click **Demo**. To remove a character, delete its folder and reopen the app.
+Open ~/Library/Application Support/Desktop Cleaner/Characters/ on my Mac. Expand ~ to the current user's home directory. Create the directory if needed. Make a new, unused subfolder for the character, such as astronomer-owl. This is the user's data folder; the app's source code is not required.
 
-**Prompt for your AI assistant** (attach the example folder):
+Put three files directly inside the new subfolder:
+- character.json — JSON with version (the number 1), en and ru (display names of up to 48 characters each), and castingFrame (true).
+- sprite.png — the resting pose, facing right, feet at the bottom.
+- cast.png — the same character casting, drawn at the same scale.
 
-> Create a Desktop Cleaner character: an astronomer owl in a blue cloak. Follow ginger-cat and give me an owl folder with character.json, a transparent sprite.png, and a cast.png showing the owl raising a wing. Include Russian and English names. Return the folder ready to install.
+Use a transparent background for both poses. Each image must be a single-frame PNG, at most 256 × 256 pixels and 512 KiB. Check the JSON, image format, dimensions and file sizes. Tell me the absolute path you installed the character to and the name to select in the app.
+```
 
-Each character has its own directory. In `character.json`, set `"version": 1` and give it `"en"` and `"ru"` names of up to 48 characters each. Use `sprite.png` for the main pose. For a separate casting pose, include `cast.png` and set `"castingFrame": true`. Use single-frame PNGs up to 256 × 256 pixels and 512 KiB each. Draw your character facing right with its feet at the bottom. Folder characters use the red flash in demos. Grandpa handles real screenshot cleanup.
+Click **Quit**, reopen Desktop Cleaner, select your character by name, and click **Demo**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard demo** or **Grandpa demo**.
 
-At startup the app loads up to 32 valid packs in folder-name order. Invalid packs and symbolic links are skipped. To share a character, add the folder under `Examples/Characters/` in your fork and open a pull request. Include a demo screenshot and the artwork credit and license.
+Drawing by hand? A single pose needs only `character.json` and `sprite.png`. Omit `castingFrame` for that version. At startup the app loads up to 32 valid folders in name order and skips symbolic links. To remove a character, delete its folder and reopen the app. To share one, submit its folder under `Examples/Characters/` in a pull request with the artist credit and artwork license.
 
 ## Clean your desktop
 
@@ -45,6 +53,10 @@ macOS requests Desktop access to read screenshots and Accessibility access to lo
 Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
 
 Before uninstalling, disable daily cleanup in the schedule dialog, quit, and move the app to the Trash. You can revoke its permissions in System Settings.
+
+## Schedule daily cleanup
+
+Run a manual cleanup once and grant the requested permissions. In the startup window, select **Daily schedule…**, check **Clean up every day**, choose a local time, and click **Save**. You can then quit. While you are signed in, macOS launches cleanup and the app exits after its animation. If the Mac sleeps through the scheduled time, it may run after waking. To disable it, uncheck the box and save. Scheduling is off by default.
 
 ## Development and sharing
 
