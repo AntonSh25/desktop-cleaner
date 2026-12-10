@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/inst
 
 Вот [Рыжий кот](Examples/Characters/ginger-cat): два кадра одного героя, в покое и в момент заклинания. Своего можно добавить так же, без пересборки. В демо герои колдуют над тремя нарисованными значками. Настоящие снимки в Корзину отправляет дед.
 
-![Рыжий кот в покое](Examples/Characters/ginger-cat/sprite.png) ![Рыжий кот колдует](Examples/Characters/ginger-cat/cast.png)
+![Рыжий кот в покое и во время заклинания](docs/ginger-cat-preview.svg)
 
 **Скопируйте запрос агенту, у которого есть доступ к файлам вашего Mac.** Замените первую строку описанием своего героя.
 
