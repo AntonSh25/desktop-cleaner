@@ -8,31 +8,11 @@
 
 macOS 13 и новее · Intel и Apple silicon
 
-### Homebrew (сборка на вашем Mac)
-
-```sh
-brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
-brew install --formula --build-from-source antonsh25/desktop-cleaner/desktop-cleaner
-desktop-cleaner
-```
-
-Нужны Xcode Command Line Tools. Команда `desktop-cleaner` открывает окно приложения. Если ранее установили DMG через `brew install --cask`, сначала выполните `brew update`, затем используйте команды выше. Если пользовались расписанием, сохраните его заново из новой копии.
-
-### Через Терминал
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh | /bin/bash
 ```
 
 Нужны Xcode Command Line Tools (если их ещё нет, выполните `xcode-select --install`). Скрипт загружает исходники версии 1.5.2, собирает приложение в локальной системе, устанавливает в `~/Applications/Desktop Cleaner.app` и открывает его. Права администратора не нужны. Для повторной установки закройте приложение и выполните ту же команду. Если переносите приложение из другой папки, заново сохраните расписание. [Посмотреть скрипт](install.sh).
-
-### Через Finder
-
-**[Скачать Desktop Cleaner 1.5.2 для macOS (.dmg)](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/downloads/Desktop-Cleaner-1.5.2.dmg)**
-
-Откройте скачанный образ, перетащите Desktop Cleaner на ярлык Applications и запустите приложение из «Программ». Для проверки нажмите **Демо**. Сборка из исходников и Терминал не требуются.
-
-Приложение распространяется без нотариализации Apple. Если при первом запуске macOS сообщает, что не может проверить разработчика, и вы доверяете скачанной копии, откройте **Системные настройки → Конфиденциальность и безопасность** и подтвердите открытие Desktop Cleaner. [Инструкция Apple](https://support.apple.com/ru-ru/102445).
 
 ![Дед ловит значок снимка и опускает его в ведро](docs/cleanup-demo.gif)
 
@@ -66,14 +46,13 @@ curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/inst
 
 Перед удалением выключите ежедневную уборку в разделе «Расписание…», затем завершите приложение и переместите его в Корзину. Разрешения можно отозвать в системных настройках.
 
-## Проверка и распространение
+## Сборка и тесты
 
 ```sh
 bash test.sh
 bash build.sh
-bash package.sh
 ```
 
-Для сборки нужны Xcode 15 или новее либо соответствующие Command Line Tools. Тесты используют временные файлы и имитацию launchd. Скрипт `build.sh` создаёт приложение для этого Mac, а `package.sh` — универсальный установщик `.build/Desktop-Cleaner.dmg`.
+Для сборки нужны Xcode 15 или новее либо соответствующие Command Line Tools. Тесты используют временные файлы и имитацию launchd. Скрипт `build.sh` создаёт приложение для этого Mac.
 
 [Лицензия MIT](LICENSE)

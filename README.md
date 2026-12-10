@@ -8,31 +8,11 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
-### Homebrew (build on your Mac)
-
-```sh
-brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
-brew install --formula --build-from-source antonsh25/desktop-cleaner/desktop-cleaner
-desktop-cleaner
-```
-
-Requires Xcode Command Line Tools. Run `desktop-cleaner` to open the app. If you previously installed the DMG with `brew install --cask`, run `brew update` first, then use the commands above. If you use scheduled cleanup, save the schedule again from the new copy.
-
-### From Terminal
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh | /bin/bash
 ```
 
 Requires Xcode Command Line Tools (run `xcode-select --install` if needed). The script downloads the pinned 1.5.2 source, builds locally, installs to `~/Applications/Desktop Cleaner.app`, and opens it. No administrator access is required. To reinstall, quit the app and run the same command. If switching from another installation path, save your schedule again. [Inspect the script](install.sh).
-
-### From Finder
-
-**[Download Desktop Cleaner 1.5.2 for macOS (.dmg)](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/downloads/Desktop-Cleaner-1.5.2.dmg)**
-
-Open the disk image, drag Desktop Cleaner onto Applications, and launch the app from Applications. Click **Demo** to try it. Installation requires no build tools or Terminal commands.
-
-This release has no Apple notarization. If macOS cannot verify the developer on first launch and you trust your download, go to **System Settings → Privacy & Security**, choose **Open Anyway** for Desktop Cleaner, and confirm. [Apple’s instructions](https://support.apple.com/en-us/102445).
 
 ![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
 
@@ -71,13 +51,8 @@ Before uninstalling, disable daily cleanup in the schedule dialog, quit, and mov
 ```sh
 bash test.sh
 bash build.sh
-bash package.sh
 ```
 
-Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac. The packaging script produces a universal installer at `.build/Desktop-Cleaner.dmg`.
+Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac.
 
 [MIT license](LICENSE)
-
-## Release packaging
-
-Version changes on main and version tags publish an ad-hoc signed universal DMG. For an optional notarized build, set `SIGNING_IDENTITY` and `NOTARY_PROFILE`, then run `bash package.sh --release-dmg`.
