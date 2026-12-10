@@ -22,7 +22,7 @@ Requires Xcode Command Line Tools (run `xcode-select --install` if needed). The 
 
 Meet [Ginger Cat](Examples/Characters/ginger-cat), shown at rest and casting a spell. Two poses are enough to give a character a little personality. Add yours without rebuilding the app. In the demo, custom characters cast spells on three mock icons. Grandpa handles real screenshot cleanup.
 
-![Ginger Cat at rest and casting a spell](docs/ginger-cat-preview.svg)
+![Ginger Cat at rest and casting a spell](docs/ginger-cat-preview.png)
 
 **Copy this prompt into an agent that can access files on your Mac.** Swap the first line for your own character idea.
 
