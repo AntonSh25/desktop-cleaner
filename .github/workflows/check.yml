@@ -19,3 +19,8 @@ jobs:
           /bin/bash install.sh --no-open
           /bin/bash install.sh --no-open
           codesign --verify --strict "$DESKTOP_CLEANER_INSTALL_DIR/Desktop Cleaner.app"
+      - name: Install and verify the Homebrew cask
+        run: |
+          brew tap antonsh25/desktop-cleaner "file://$GITHUB_WORKSPACE"
+          brew install --cask --appdir="$RUNNER_TEMP/BrewApps" antonsh25/desktop-cleaner/desktop-cleaner
+          codesign --verify --strict --all-architectures "$RUNNER_TEMP/BrewApps/Desktop Cleaner.app"

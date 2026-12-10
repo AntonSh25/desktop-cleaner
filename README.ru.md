@@ -8,6 +8,15 @@
 
 macOS 13 и новее · Intel и Apple silicon
 
+### Homebrew
+
+```sh
+brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
+brew install --cask antonsh25/desktop-cleaner/desktop-cleaner
+```
+
+Откройте Desktop Cleaner из «Программ». Homebrew устанавливает готовую сборку из DMG. Если macOS покажет предупреждение при первом запуске, см. раздел «Через Finder».
+
 ### Через Терминал
 
 ```sh

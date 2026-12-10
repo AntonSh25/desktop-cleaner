@@ -8,6 +8,15 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
+### Homebrew
+
+```sh
+brew tap antonsh25/desktop-cleaner https://github.com/AntonSh25/desktop-cleaner.git
+brew install --cask antonsh25/desktop-cleaner/desktop-cleaner
+```
+
+Launch Desktop Cleaner from Applications. Homebrew installs the prebuilt app from the DMG. For the first-launch warning, see “From Finder”.
+
 ### From Terminal
 
 ```sh
