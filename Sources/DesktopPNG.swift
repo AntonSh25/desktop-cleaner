@@ -4,7 +4,7 @@ import Foundation
 struct DesktopPNG {
     // Match the dated prefix used by macOS, including older English names.
     private static let screenshotName = try! NSRegularExpression(
-        pattern: #"^(?:Снимок экрана|Screen Shot|Screenshot) [0-9]{4}-[0-9]{2}-[0-9]{2}(?:\s+(?:(?:at|в)\s+)?[0-9]{1,2}[.:][0-9]{2}[.:][0-9]{2}(?:\s*[AP]M)?)?(?: \([0-9]+\))?\z"#,
+        pattern: #"^(?:Снимок экрана|Screen Shot|Screenshot)\h+(?:—\h+)?[0-9]{4}-[0-9]{2}-[0-9]{2}(?:\s+(?:(?:at|в)\s+)?[0-9]{1,2}[.:][0-9]{2}[.:][0-9]{2}(?:\s*[AP]M)?)?(?: \([0-9]+\))?\z"#,
         options: .caseInsensitive)
 
     let url: URL

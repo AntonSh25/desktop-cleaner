@@ -19,6 +19,8 @@ struct DesktopPNGTests {
         _ = try makeFile("Screenshot design.png")
         _ = try makeFile("Screenshot 2026-11-24 product design.png")
         let withTime = try makeFile("Screenshot 2026-11-24 at 1.34.56 PM (2).png")
+        let localized = try makeFile("Снимок экрана — 2026-12-08 в 17.24.01.png")
+        _ = try makeFile("Снимок экрана — 2026-12-08 заметки.png")
         let second = try makeFile("sCrEeN sHoT 2026-11-24.PNG")
         let third = try makeFile("Screenshot 2026-11-24.png")
         let other = try makeFile("Семейное фото.png")
@@ -34,7 +36,7 @@ struct DesktopPNGTests {
         )
 
         let files = try DesktopPNG.list(in: sandbox)
-        let expected = Set([first, second, third, withTime].map(\.lastPathComponent))
+        let expected = Set([first, second, third, withTime, localized].map(\.lastPathComponent))
         let actual = Set(files.map(\.url.lastPathComponent))
         precondition(actual == expected, "Unexpected cleanup candidates: \(actual.symmetricDifference(expected))")
 
