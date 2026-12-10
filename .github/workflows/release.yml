@@ -1,6 +1,8 @@
 name: Publish macOS disk image
 on:
   push:
+    branches: [main]
+    paths: [Info.plist]
     tags: ['v*']
 permissions:
   contents: read
@@ -13,15 +15,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check release version
-        run: test "$GITHUB_REF_NAME" = "v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
+      - name: Read release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "RELEASE_EXISTS=true" >> "$GITHUB_ENV"
+          fi
       - run: bash test.sh
+        if: env.RELEASE_EXISTS != 'true'
       - name: Build and verify universal disk image
+        if: env.RELEASE_EXISTS != 'true'
         run: bash package.sh
       - name: Publish download
+        if: env.RELEASE_EXISTS != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd .build
           shasum -a 256 Desktop-Cleaner.dmg > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" Desktop-Cleaner.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Desktop Cleaner ${GITHUB_REF_NAME}" --notes "macOS 13+ · Apple silicon and Intel. Open the disk image, drag Desktop Cleaner into Applications, then launch it from Applications. This build is ad-hoc signed and has no Apple notarization."
+          gh release create "$RELEASE_TAG" Desktop-Cleaner.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Desktop Cleaner ${RELEASE_TAG}" --notes "macOS 13+ · Apple silicon and Intel. Open the disk image, drag Desktop Cleaner into Applications, then launch it from Applications. This build is ad-hoc signed and has no Apple notarization."
