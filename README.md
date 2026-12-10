@@ -8,10 +8,11 @@ A native macOS app for tidying desktop screenshots. Let a pixel-art grandpa fish
 
 macOS 13 or later · Intel and Apple silicon
 
-- **Version 1.5.0 (PKG).** Download the [1.5.0 installer](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.5.0/Desktop-Cleaner.pkg), open it, and follow the prompts. Launch Desktop Cleaner from Applications.
-- **DMG from the current main branch.** Build the image using the commands under “Development and sharing”. Open `.build/Desktop-Cleaner.dmg` in Finder, drag Desktop Cleaner onto Applications, and launch the app from Applications. Its icon appears in the Dock during interactive use.
+**[Download Desktop Cleaner 1.5.2 for macOS (.dmg)](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/downloads/Desktop-Cleaner-1.5.2.dmg)**
 
-These builds have no Developer ID signature. macOS may display a warning the first time you open a downloaded copy.
+Open the disk image, drag Desktop Cleaner onto Applications, and launch the app from Applications. Click **Demo** to try it. Installation requires no build tools or Terminal commands.
+
+This release has no Apple notarization. If macOS cannot verify the developer on first launch and you trust your download, go to **System Settings → Privacy & Security**, choose **Open Anyway** for Desktop Cleaner, and confirm. [Apple’s instructions](https://support.apple.com/en-us/102445).
 
 ![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
 
@@ -39,7 +40,7 @@ At startup the app loads up to 32 valid packs in folder-name order. Invalid pack
 
 Choose **Clean Up Screenshots** to move matching files to the macOS Trash. The app looks only at visible, regular PNG files directly on the Desktop with a dated English or Russian screenshot name, such as `Screenshot 2026-11-24 at 12.34.56.png`. Selection uses the filename. A matching name can also belong to a manually created file. Hidden files, folders and symbolic links are skipped.
 
-macOS requests Desktop access to read screenshots and Accessibility access to locate icons in Finder. The demo uses mock icons. In the source build, you can review the count and names before manual cleanup. Grant Accessibility access while its dialog is open to continue. After your first successful cleanup, you can set a daily time.
+macOS requests Desktop access to read screenshots and Accessibility access to locate icons in Finder. The demo uses mock icons. You can review the count and names before manual cleanup. Grant Accessibility access while its dialog is open to continue. After your first successful cleanup, you can set a daily time.
 
 Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
 
@@ -59,4 +60,4 @@ Building from source requires Xcode 15 or later or the corresponding Command Lin
 
 ## Release packaging
 
-Version tags publish an ad-hoc signed universal DMG. For an optional notarized build, set `SIGNING_IDENTITY` and `NOTARY_PROFILE`, then run `bash package.sh --release-dmg`.
+Version changes on main and version tags publish an ad-hoc signed universal DMG. For an optional notarized build, set `SIGNING_IDENTITY` and `NOTARY_PROFILE`, then run `bash package.sh --release-dmg`.
