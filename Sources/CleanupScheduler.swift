@@ -15,6 +15,14 @@ struct CleanupScheduler {
                                      matchingPolicy: .nextTime)
         }
 
+        // A login can catch up today's run, never yesterday's or a time before opt-in.
+        func isDue(at now: Date, saved: Date, lastRun: Date?, calendar: Calendar = .current) -> Bool {
+            let start = calendar.startOfDay(for: now)
+            guard let due = nextRun(after: start.addingTimeInterval(-1), calendar: calendar),
+                  due <= now, saved < due else { return false }
+            return lastRun.map { $0 < start } ?? true
+        }
+
         private enum CodingKeys: String, CodingKey {
             case hour = "Hour"
             case minute = "Minute"
@@ -34,6 +42,7 @@ struct CleanupScheduler {
         let label: String
         let programArguments: [String]
         let associatedBundleIdentifiers: [String]?
+        let runAtLoad: Bool?
         let sessionType: String
         let time: Time
 
@@ -41,6 +50,7 @@ struct CleanupScheduler {
             case label = "Label"
             case programArguments = "ProgramArguments"
             case associatedBundleIdentifiers = "AssociatedBundleIdentifiers"
+            case runAtLoad = "RunAtLoad"
             case sessionType = "LimitLoadToSessionType"
             case time = "StartCalendarInterval"
         }
@@ -63,39 +73,72 @@ struct CleanupScheduler {
     }
 
     static let label = "local.antonsatasov.desktop-cleaner.daily"
+    private let jobLabel: String
     private let application: URL
     private let agentsDirectory: URL
     private let run: ([String]) throws -> LaunchctlResult
     private let domain = "gui/\(getuid())"
-    private var service: String { "\(domain)/\(Self.label)" }
-    private var plist: URL { agentsDirectory.appendingPathComponent("\(Self.label).plist") }
+    private var service: String { "\(domain)/\(jobLabel)" }
+    private var plist: URL { agentsDirectory.appendingPathComponent("\(jobLabel).plist") }
 
     init(application: URL = Bundle.main.bundleURL,
          agentsDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents", isDirectory: true),
+         label: String = CleanupScheduler.label,
          run: (([String]) throws -> LaunchctlResult)? = nil) {
+        self.jobLabel = label
         self.application = application
         self.agentsDirectory = agentsDirectory
         self.run = run ?? LegacySchedule.runLaunchctl
     }
 
+    private func arguments(byName: Bool) -> [String] {
+        [application.appendingPathComponent("Contents/MacOS/DesktopCleaner").path, "--scheduled"]
+            + (byName ? ["--by-name"] : [])
+    }
+
+    func byName() throws -> Bool {
+        guard let data = try savedPlist(),
+              let agent = try? PropertyListDecoder().decode(Agent.self, from: data) else { return false }
+        return agent.programArguments == arguments(byName: true)
+    }
+
+    func due(now: Date, lastRun: Date?) throws -> Bool {
+        guard case .scheduled(let time) = try configuration(),
+              let saved = try plist.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        else { return false }
+        return time.isDue(at: now, saved: saved, lastRun: lastRun)
+    }
+
+    func migrateLegacyIfLoaded() throws {
+        guard let data = try savedPlist(), let agent = try? PropertyListDecoder().decode(Agent.self, from: data),
+              agent.label == jobLabel, agent.time.isValid, agent.sessionType == "Aqua",
+              agent.programArguments == ["/usr/bin/open", "-g", "-a", application.path, "--args", "--scheduled"],
+              try serviceIsLoaded() else { return }
+        try save(agent.time)
+    }
+
     func configuration() throws -> Configuration {
         guard let data = try savedPlist() else { return try serviceIsLoaded() ? .damaged : .disabled }
         guard let agent = try? PropertyListDecoder().decode(Agent.self, from: data),
-              agent.label == Self.label, agent.time.isValid else { return .damaged }
-        return try serviceIsLoaded() ? .scheduled(agent.time) : .inactive(agent.time)
+              agent.label == jobLabel, agent.time.isValid else { return .damaged }
+        guard agent.runAtLoad == true, agent.sessionType == "Aqua",
+              [arguments(byName: false), arguments(byName: true)].contains(agent.programArguments),
+              try serviceIsLoaded() else { return .inactive(agent.time) }
+        return .scheduled(agent.time)
     }
 
-    func save(_ time: Time?) throws {
+    func save(_ time: Time?, byName: Bool = false) throws {
         let replacement: Data?
         if let time {
             guard time.isValid else { throw Failure.invalidTime }
             let bundleID = Bundle(url: application)?.bundleIdentifier
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .xml
-            replacement = try encoder.encode(Agent(label: Self.label,
-                                                     programArguments: ["/usr/bin/open", "-g", "-a", application.path, "--args", "--scheduled"],
+            replacement = try encoder.encode(Agent(label: jobLabel,
+                                                     programArguments: arguments(byName: byName),
                                                      associatedBundleIdentifiers: bundleID.map { [$0] },
+                                                     runAtLoad: true,
                                                      sessionType: "Aqua",
                                                      time: time))
         } else {

@@ -10,13 +10,38 @@ A pixel-art grandpa walks onto your Mac desktop, casts a fishing line, and reels
 
 ## Install on macOS
 
-macOS 13 or later · Intel and Apple silicon
+**[Download Desktop Cleaner 1.6.0 for Mac](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.0/Desktop-Cleaner.dmg)** · [SHA-256 checksum](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.0/SHA256SUMS.txt)
+
+macOS 13 or later · Apple silicon and Intel
+
+1. Open the DMG and drag the app to Applications. For updates, quit first and replace your existing copy in its original folder, including `~/Applications` for Terminal installs.
+2. Launch the installed copy. This independent build is ad-hoc signed without Developer ID or Apple notarization. If macOS cannot verify the developer, check the source and follow [Apple’s instructions](https://support.apple.com/102445) only for a trusted copy. Stop if macOS reports damage or malware.
+3. Choose **Play** to try the animation with mock icons. After updating, review **Permissions…** and the schedule.
+
+To build locally, use Xcode 15+ or matching Command Line Tools. The [installer](install.sh) builds tag v1.6.0 into `~/Applications` without administrator access. Review the script before running it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh | /bin/bash
+curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.6.0/install.sh -o install-desktop-cleaner.sh
+less install-desktop-cleaner.sh
+bash install-desktop-cleaner.sh
 ```
 
-Requires Xcode Command Line Tools (run `xcode-select --install` if needed). The script downloads the pinned 1.5.2 source, builds locally, installs to `~/Applications/Desktop Cleaner.app`, and opens it. No administrator access is required. To reinstall, quit the app and run the same command. If switching from another installation path, save your schedule again. [Inspect the script](install.sh).
+## Clean your desktop
+
+![Desktop Cleaner window](docs/window-en.png)
+
+**Review screenshots…** lists matching files before you confirm a move to Trash. Selection uses a dated Russian or English screenshot name, like `Screenshot 2026-11-24 at 12.34.56.png`. A renamed file can also match. Only regular PNG files directly on the Desktop qualify. Hidden files, folders, symbolic links and files changed since review are skipped.
+
+- **Visible icons** is the default. Grandpa checks Finder icon positions and needs both Desktop and Accessibility permissions. **Permissions…** checks these without moving files.
+- **Match by name** includes every match, even in stacks. It requires Desktop access only. Enable it separately for manual and daily cleanup.
+
+Use **Stop** to interrupt a run. Restore moved files via Finder → Trash → Put Back. Mute sound in the menu bar during a run. The window stays open after manual runs.
+
+## Schedule daily cleanup
+
+Check permissions, open **Schedule…**, enable **Clean up every day**, choose a local time and save. Scheduling is off by default. You can quit the app. A separate scheduled process runs and exits. The window shows the next time and last result.
+
+After sleep or login the app can catch up once on the same day. If the desktop stays unavailable for over ten minutes, check the result and run manually. Save again after relocating the app. Check background items in System Settings if the schedule is inactive. Before uninstalling, disable the schedule, quit and move the app to Trash.
 
 ## Put your own character on the desktop
 
@@ -40,31 +65,17 @@ Put three files directly inside the new subfolder:
 Use a transparent background for both poses. Each image must be a single-frame PNG, at most 256 × 256 pixels and 512 KiB. Check the JSON, image format, dimensions and file sizes. Tell me the absolute path you installed the character to and the name to select in the app.
 ```
 
-Click **Quit**, reopen Desktop Cleaner, select your character by name, and click **Demo**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard demo** or **Grandpa demo**.
+Return to Desktop Cleaner, select your character by name and click **Play**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard** or **Grandpa**.
 
 Drawing by hand? A single pose needs only `character.json` and `sprite.png`. Omit `castingFrame` for that version. At startup the app loads up to 32 valid folders in name order and skips symbolic links. To remove a character, delete its folder and reopen the app. To share one, submit its folder under `Examples/Characters/` in a pull request with the artist credit and artwork license.
 
-## Clean your desktop
+## Development
 
-Choose **Clean Up Screenshots** to move matching files to the macOS Trash. The app looks only at visible, regular PNG files directly on the Desktop with a dated English or Russian screenshot name, such as `Screenshot 2026-11-24 at 12.34.56.png`. Selection uses the filename. A matching name can also belong to a manually created file. Hidden files, folders and symbolic links are skipped.
-
-macOS requests Desktop access to read screenshots and Accessibility access to locate icons in Finder. The demo uses mock icons. You can review the count and names before manual cleanup. Grant Accessibility access while its dialog is open to continue. After your first successful cleanup, you can set a daily time.
-
-Use the grandpa icon in the menu bar to mute the sound, stop picking up files, or quit immediately. After a run, grandpa walks away and the process exits. To recover a file, open Trash in Finder and choose **Put Back**.
-
-Before uninstalling, disable daily cleanup in the schedule dialog, quit, and move the app to the Trash. You can revoke its permissions in System Settings.
-
-## Schedule daily cleanup
-
-Run a manual cleanup once and grant the requested permissions. In the startup window, select **Daily schedule…**, check **Clean up every day**, choose a local time, and click **Save**. You can then quit. While you are signed in, macOS launches cleanup and the app exits after its animation. If the Mac sleeps through the scheduled time, it may run after waking. To disable it, uncheck the box and save. Scheduling is off by default.
-
-## Development and sharing
+[Review checklist in Russian](docs/review.ru.md) · [MIT license](LICENSE)
 
 ```sh
 bash test.sh
 bash build.sh
+bash Tests/install.sh
+bash package.sh
 ```
-
-Building from source requires Xcode 15 or later or the corresponding Command Line Tools. The tests use temporary files and a simulated scheduler. The build script creates an app for the current Mac.
-
-[MIT license](LICENSE)

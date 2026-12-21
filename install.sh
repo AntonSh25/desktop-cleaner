@@ -2,7 +2,8 @@
 set -euo pipefail
 
 install_desktop_cleaner() (
-    local revision=b2e2e919db2cb818e1b95f1bf78786b88244033f
+    local version=1.6.0
+    local revision="refs/tags/v$version"
     local source_url="https://codeload.github.com/AntonSh25/desktop-cleaner/tar.gz/$revision"
     local directory="${DESKTOP_CLEANER_INSTALL_DIR:-$HOME/Applications}"
     local target="$directory/Desktop Cleaner.app"
@@ -19,10 +20,22 @@ install_desktop_cleaner() (
     local stage
     stage=$(mktemp -d "$directory/.desktop-cleaner.XXXXXXXX")
     trap 'rm -rf -- "$stage"' EXIT
-    echo 'Downloading and building Desktop Cleaner 1.5.2…'
-    curl --proto '=https' -fsSL --retry 2 "$source_url" -o "$stage/source.tar.gz"
-    tar -xzf "$stage/source.tar.gz" -C "$stage"
-    local source="$stage/desktop-cleaner-$revision"
+    local source="$stage/source"
+    mkdir "$source"
+    if [[ "${1:-}" == --local ]]; then
+        shift
+        local checkout
+        checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+        cp -R "$checkout"/{Sources,Resources,Info.plist,build.sh,make-icon.sh} "$source/"
+    else
+        echo "Downloading Desktop Cleaner $version…"
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 "$source_url" -o "$stage/source.tar.gz"
+        tar -xzf "$stage/source.tar.gz" --strip-components 1 -C "$source"
+    fi
+    if [[ "$(plutil -extract CFBundleShortVersionString raw "$source/Info.plist")" != "$version" ]]; then
+        echo 'Unexpected application version.' >&2
+        exit 1
+    fi
     bash "$source/build.sh"
     local app="$source/Desktop Cleaner.app"
     codesign --verify --strict "$app"

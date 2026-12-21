@@ -43,6 +43,11 @@ struct CleanupScheduleTests {
         let tonight = now.addingTimeInterval(60)
         precondition(first.nextRun(after: now, calendar: utc) == tonight)
         precondition(first.nextRun(after: tonight, calendar: utc) == tonight.addingTimeInterval(86400))
+        precondition(!first.isDue(at: now, saved: now, lastRun: nil, calendar: utc))
+        precondition(first.isDue(at: tonight, saved: now, lastRun: nil, calendar: utc))
+        precondition(!first.isDue(at: tonight.addingTimeInterval(600), saved: tonight, lastRun: nil, calendar: utc))
+        precondition(!first.isDue(at: tonight.addingTimeInterval(600), saved: now, lastRun: tonight, calendar: utc))
+        precondition(first.isDue(at: tonight.addingTimeInterval(87000), saved: now, lastRun: tonight, calendar: utc))
         let changed = CleanupScheduler.Time(hour: 7, minute: 15)
         try expect(.disabled, in: scheduler)
         try scheduler.save(first)
@@ -50,16 +55,26 @@ struct CleanupScheduleTests {
         precondition(loaded)
         let previous = try Data(contentsOf: agent)
         var plist = try PropertyListSerialization.propertyList(from: previous, format: nil) as! [String: Any]
-        precondition(plist["ProgramArguments"] as? [String] == ["/usr/bin/open", "-g", "-a", application.path, "--args", "--scheduled"])
+        precondition(plist["ProgramArguments"] as? [String] == [application.path + "/Contents/MacOS/DesktopCleaner", "--scheduled"])
         precondition(plist["StartCalendarInterval"] as? [String: Int] == ["Hour": 20, "Minute": 30])
         precondition(plist["AssociatedBundleIdentifiers"] as? [String] == [applicationID])
-        precondition(plist["RunAtLoad"] == nil)
+        precondition(plist["RunAtLoad"] as? Bool == true)
+        let moved = CleanupScheduler(application: directory.appendingPathComponent("New.app"), agentsDirectory: directory) { _ in
+            .init(status: 0, diagnostic: "")
+        }
+        try expect(.inactive(first), in: moved)
+        plist["ProgramArguments"] = ["/usr/bin/open", "-g", "-a", application.path, "--args", "--scheduled"]
+        plist.removeValue(forKey: "RunAtLoad")
 
         plist.removeValue(forKey: "AssociatedBundleIdentifiers")
         let legacyPlist = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try legacyPlist.write(to: agent)
-        try expect(.scheduled(first), in: scheduler)
+        try expect(.inactive(first), in: scheduler)
 
+        try scheduler.migrateLegacyIfLoaded()
+        try expect(.scheduled(first), in: scheduler)
+        let migrated = try Data(contentsOf: agent)
+        precondition(migrated == previous)
         loaded = false
         try expect(.inactive(first), in: scheduler)
         try scheduler.save(first)
@@ -74,7 +89,9 @@ struct CleanupScheduleTests {
             precondition(loaded && restored == previous, "A failed edit must restore the earlier job")
         }
 
-        try scheduler.save(changed)
+        try scheduler.save(changed, byName: true)
+        let named = try scheduler.byName()
+        precondition(named)
         try expect(.scheduled(changed), in: scheduler)
         try Data("damaged".utf8).write(to: agent)
         try expect(.damaged, in: scheduler)
