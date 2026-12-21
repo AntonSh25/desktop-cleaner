@@ -233,7 +233,6 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         window.hasShadow = false
         window.ignoresMouseEvents = true
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        window.level = .floating
     }
 
     private func manualCleanupPreview() -> [WorkItem]? {
@@ -268,6 +267,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         names.string = items.map(\.label).joined(separator: "\n")
         list.documentView = names
         let named = NSButton(checkboxWithTitle: language.text("Include icons hidden in stacks", "Включить снимки внутри стопок"), target: nil, action: nil)
+        named.identifier = .init("matchByName")
         let controls = NSStackView(views: [list, named])
         controls.orientation = .vertical
         controls.alignment = .leading
@@ -363,6 +363,9 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
 
     private func beginSession(demo: Bool, reviewed: [WorkItem]? = nil) {
         prepareOverlay()
+        // One window is reused, including when a cleanup follows a foreground demo.
+        let desktop = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        window.level = demo ? .floating : desktop
         if !demo {
             do {
                 let root = CharacterPack.directory.deletingLastPathComponent()

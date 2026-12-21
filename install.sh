@@ -2,8 +2,8 @@
 set -euo pipefail
 
 install_desktop_cleaner() (
-    local version=1.6.0
-    local revision=c30d31755e176a6472a1f9cabe33b53b03597501
+    local version=1.6.1
+    local revision="refs/tags/v$version"
     local source_url="https://codeload.github.com/AntonSh25/desktop-cleaner/tar.gz/$revision"
     local directory="${DESKTOP_CLEANER_INSTALL_DIR:-$HOME/Applications}"
     local target="$directory/Desktop Cleaner.app"

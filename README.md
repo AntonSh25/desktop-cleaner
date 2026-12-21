@@ -10,7 +10,7 @@ A pixel-art grandpa walks onto your Mac desktop, casts a fishing line, and reels
 
 ## Install on macOS
 
-**[Download Desktop Cleaner 1.6.0 for Mac](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.0/Desktop-Cleaner.dmg)** · [SHA-256 checksum](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.0/SHA256SUMS.txt)
+**[Download Desktop Cleaner 1.6.1 for Mac](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.1/Desktop-Cleaner.dmg)** · [SHA-256 checksum](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.1/SHA256SUMS.txt)
 
 macOS 13 or later · Apple silicon and Intel
 
@@ -18,7 +18,7 @@ macOS 13 or later · Apple silicon and Intel
 2. Launch the installed copy. This independent build is ad-hoc signed without Developer ID or Apple notarization. If macOS cannot verify the developer, check the source and follow [Apple’s instructions](https://support.apple.com/102445) only for a trusted copy. Stop if macOS reports damage or malware.
 3. Choose **Play** to try the animation with mock icons. After updating, review **Permissions…** and the schedule.
 
-To build locally, use Xcode 15+ or matching Command Line Tools. The [installer](install.sh) builds tag v1.6.0 into `~/Applications` without administrator access. Review the script before running it.
+To build locally, use Xcode 15+ or matching Command Line Tools. The [installer](install.sh) builds tag v1.6.1 into `~/Applications` without administrator access. Review the script before running it.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh -o install-desktop-cleaner.sh
@@ -34,6 +34,8 @@ bash install-desktop-cleaner.sh
 
 - **Visible icons** is the default. Grandpa checks Finder icon positions and needs both Desktop and Accessibility permissions. **Permissions…** checks these without moving files.
 - **Match by name** includes every match, even in stacks. It requires Desktop access only. Enable it separately for manual and daily cleanup.
+
+Manual and scheduled cleanup animate behind your windows, on the exposed desktop. Only the demo plays in front of other apps.
 
 Use **Stop** to interrupt a run. Restore moved files via Finder → Trash → Put Back. Mute sound in the menu bar during a run. The window stays open after manual runs.
 

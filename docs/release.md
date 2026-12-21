@@ -1,8 +1,8 @@
 **macOS 13+ · Apple silicon & Intel** · [По-русски](https://github.com/AntonSh25/desktop-cleaner/blob/main/README.ru.md)
 
-* Keep the window open through demos and cleanup. Review the entire list before moving anything.
-* See the last scheduled result. A daily job runs independently of the window and checks for a missed run at login.
-* Optional matching by name includes files in stacks. Existing schedules keep the visible-icon rule.
+* Manual and scheduled cleanup now animate on the desktop, behind your apps. The fishing line, file labels and character stay out of your work.
+* The Play button still previews the animation in front of your windows.
+* Fixed installation from source with the Bash version included in macOS.
 
 Download **Desktop-Cleaner.dmg**, drag Desktop Cleaner into Applications and open it from there. When updating, quit first and replace your existing copy in its original folder. Check your schedule and permissions after updating.
 

@@ -72,6 +72,30 @@ struct WindowTests {
         click("stop")
         RunLoop.main.run(until: Date().addingTimeInterval(5))
         precondition(window.isVisible && button(window.contentView!, id: "demo")!.isEnabled)
+        // The same overlay is reused after a demo. Drive a real cleanup of the
+        // fixture directory and check its actual order against our normal window.
+        let confirm = Timer(timeInterval: 0.4, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                button(app.modalWindow!.contentView!, id: "matchByName")!.state = .on
+                app.stopModal(withCode: .alertSecondButtonReturn)
+            }
+        }
+        RunLoop.main.add(confirm, forMode: .modalPanel)
+        click("cleanup")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let scene = app.windows.first { $0.isVisible && $0.contentView is DesktopScene }!
+        let icons = Int(CGWindowLevelForKey(.desktopIconWindow))
+        precondition(scene.ignoresMouseEvents && scene.frame.intersects(window.frame))
+        precondition(scene.level.rawValue > icons && scene.level.rawValue < window.level.rawValue,
+                     "Cleanup overlay must sit above desktop icons and behind ordinary windows")
+        let ordered = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
+        let ids = ordered.compactMap { $0[kCGWindowNumber as String] as? Int }
+        precondition(ids.firstIndex(of: window.windowNumber)! < ids.firstIndex(of: scene.windowNumber)!)
+        click("stop")
+        RunLoop.main.run(until: Date().addingTimeInterval(2))
+        let remaining = try DesktopPNG.list(in: root)
+        precondition(remaining.count == 12)
+        print("Verified cleanup behind the overlapping window, above Finder icons")
         window.miniaturize(nil)
         _ = cleaner.applicationShouldHandleReopen(app, hasVisibleWindows: false)
         precondition(window.isVisible && !window.isMiniaturized)
