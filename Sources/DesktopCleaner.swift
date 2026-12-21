@@ -44,6 +44,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
     private var skipped = 0
     private var isDemo = false
     private var home: HomeWindow?
+    private let updates = UpdateController()
     private var byName = false
     private var sessionLock: FileHandle?
     private var screenFrames: [CGRect] = []
@@ -71,6 +72,12 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             return
         }
         chooseSession()
+        if CommandLine.arguments.contains("--updated") {
+            home?.summary.stringValue = language.text("Updated. Check Permissions before cleaning.",
+                                                       "Обновление готово. Проверьте доступы перед уборкой.")
+            return
+        }
+        checkUpdatesAutomatically()
         do {
             try LegacySchedule().remove()
             try scheduler.migrateLegacyIfLoaded()
@@ -78,6 +85,20 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         } catch {
             home?.summary.stringValue = language.text("Schedule needs attention. ", "Проверьте расписание. ") + error.localizedDescription
         }
+    }
+
+    private func checkUpdatesAutomatically() {
+        guard let home, updates.shouldCheck else { return }
+        updates.check(window: home, language: language, automatic: true)
+    }
+
+    @objc func checkUpdates() {
+        guard let home, case .idle = phase, !updates.installing else { return }
+        updates.check(window: home, language: language, automatic: false)
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        updates.installing ? .terminateCancel : .terminateNow
     }
 
     private func runScheduled() {

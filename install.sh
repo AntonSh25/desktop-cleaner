@@ -44,7 +44,7 @@ ensure_tools() {
 }
 
 install_desktop_cleaner() (
-    local version=1.7.1
+    local version=1.8.0
     local revision="refs/tags/v$version"
     local source_url="https://codeload.github.com/AntonSh25/desktop-cleaner/tar.gz/$revision"
     local directory="${DESKTOP_CLEANER_INSTALL_DIR:-$HOME/Applications}"

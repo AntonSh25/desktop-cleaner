@@ -118,6 +118,7 @@ final class HomeWindow: NSWindow {
     let next = NSTextField(labelWithString: "")
     let history = NSTextField(wrappingLabelWithString: "")
     private var actions = [NSButton]()
+    private let progress = NSProgressIndicator()
     private let cleanup = LakeButton()
     private let stop = LakeButton()
     var packs = [CharacterPack]()
@@ -217,9 +218,14 @@ final class HomeWindow: NSWindow {
         history.maximumNumberOfLines = 2
         history.lineBreakMode = .byTruncatingTail
         put(history, 60, 55, 454, 33)
-        action("access", text("Permissions…", "Доступы…"), #selector(CleanerApp.checkAccess), 14, 9, 134, icon: "key")
-        action("folder", text("Characters folder…", "Папка персонажей…"), #selector(CleanerApp.openCharacters), 155, 9, 212, icon: "folder")
-        action("language", language == .ru ? "English" : "Русский", #selector(CleanerApp.switchLanguage), 404, 9, 122, icon: "globe")
+        action("access", text("Permissions…", "Доступы…"), #selector(CleanerApp.checkAccess), 5, 9, 133, icon: "key")
+        action("folder", text("Characters…", "Герои…"), #selector(CleanerApp.openCharacters), 138, 9, 121, icon: "folder")
+        action("updates", text("Updates…", "Обновления…"), #selector(CleanerApp.checkUpdates), 259, 9, 149, icon: "arrow.triangle.2.circlepath")
+        action("language", language == .ru ? "English" : "Русский", #selector(CleanerApp.switchLanguage), 408, 9, 121, icon: "globe")
+        progress.style = .bar
+        progress.isIndeterminate = true
+        progress.isHidden = true
+        put(progress, 26, 326, 488, 12)
         setBusy(false)
         center()
     }
@@ -233,6 +239,17 @@ final class HomeWindow: NSWindow {
             picker.menu?.addItem(NSMenuItem(title: language.text(pack.en, pack.ru), action: nil, keyEquivalent: ""))
         }
         picker.selectItem(at: previous >= 0 && previous < picker.numberOfItems ? previous : 0)
+    }
+
+    var canOfferUpdate: Bool { cleanup.isEnabled && !isMiniaturized }
+
+    func setUpdating(_ active: Bool) {
+        setBusy(active)
+        stop.isHidden = true
+        stop.isEnabled = false
+        progress.isHidden = !active
+        if active { progress.startAnimation(nil) } else { progress.stopAnimation(nil) }
+        standardWindowButton(.closeButton)?.isEnabled = !active
     }
 
     func setBusy(_ busy: Bool) {

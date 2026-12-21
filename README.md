@@ -8,12 +8,12 @@ Grandpa fishes screenshots off your Mac desktop and drops them in the Trash. Rev
 
 ## Install with one command
 
-Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.7.1 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.1) and builds the app on your Mac.
+Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.8.0 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.8.0) and builds the app on your Mac.
 
 Copy the whole line, paste it into Terminal with **⌘ V** and press **Return**.
 
 ```sh
-(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.1/install.sh) && /bin/bash -c "$dc")
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.8.0/install.sh) && /bin/bash -c "$dc")
 ```
 
 **If Apple asks to install Command Line Tools**, choose **Install** and review the license. Keep Terminal open. The installer waits up to an hour and continues automatically when the tools are ready. Full Xcode is optional.
@@ -22,10 +22,16 @@ Copy the whole line, paste it into Terminal with **⌘ V** and press **Return**.
 
 **When Grandpa appears**, click **Play demo**. The demo uses pretend icons and leaves your files alone. The app lives in `~/Applications`. Daily cleanup starts off.
 
+## Updating Desktop Cleaner
+
+From 1.8.0 on, click **Updates…** at the bottom of the window. Read the changes and choose **Update and restart** or **Later**. Future updates work without Terminal.
+
+The app checks GitHub on interactive launch at most once a day. You can turn this off in **Updates…**. Scheduled cleanups never check for updates. Grandpa verifies the [signed update](docs/updates.md), builds locally and keeps your schedule and characters. If launch fails, he tries to restore your previous version. Check **Permissions…** afterwards, as macOS may request access again.
+
 <details>
 <summary>Updating, cancelling or having trouble?</summary>
 
-- **Update** — quit Desktop Cleaner and use the command above. If you previously installed in `/Applications`, disable the old schedule before switching. Open the new copy in `~/Applications`, check permissions and save the schedule there.
+- **Upgrading from 1.7.1 or earlier?** Quit Desktop Cleaner and use the command above once. If you previously installed in `/Applications`, disable the old schedule before switching. Open the new copy in `~/Applications`, check permissions and save the schedule there.
 - **Cancelled Apple's dialog?** Press **Control-C** in Terminal to stop waiting. If installation times out, finish installing [Apple’s tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools), then repeat the command.
 - **No dialog or compiler error?** Check Software Update for Command Line Tools. If you use full Xcode, open it and finish setup. If macOS reports malware or damage, stop and [review Apple’s advice](https://support.apple.com/102445).
 - **Trust** — this independent build is signed locally, without Developer ID or notarization. The installer does not disable macOS security or grant itself access to your desktop.
@@ -76,7 +82,7 @@ Put three files directly inside the new subfolder:
 Use a transparent background for both poses. Each image must be a single-frame PNG, at most 256 × 256 pixels and 512 KiB. Check the JSON, image format, dimensions and file sizes. Tell me the absolute path you installed the character to and the name to select in the app.
 ```
 
-Return to Desktop Cleaner, select your character by name and click **Play demo**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard** or **Grandpa**.
+Return to Desktop Cleaner, select your character by name and click **Play demo**. **Characters…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard** or **Grandpa**.
 
 Drawing by hand? A single pose needs only `character.json` and `sprite.png`. Omit `castingFrame` for that version. At startup the app loads up to 32 valid folders in name order and skips symbolic links. To remove a character, delete its folder and reopen the app. To share one, submit its folder under `Examples/Characters/` in a pull request with the artist credit and artwork license.
 

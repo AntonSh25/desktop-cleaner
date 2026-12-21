@@ -25,7 +25,7 @@ struct WindowTests {
         func snapshot(_ name: String) throws {
             let view = window.contentView!
             view.layoutSubtreeIfNeeded()
-            for id in ["cleanup", "demo", "schedule", "language", "access", "folder"] {
+            for id in ["cleanup", "demo", "schedule", "language", "access", "folder", "updates"] {
                 let control = button(view, id: id)!
                 precondition(view.bounds.contains(control.frame) && !control.isHidden && control.isEnabled)
                 precondition(control.title.size(withAttributes: [.font: control.font ?? NSFont.systemFont(ofSize: 14)]).width < control.frame.width)
@@ -45,6 +45,15 @@ struct WindowTests {
             click(id)
             precondition(window.isVisible && !timer.isValid)
         }
+        let home = window as! HomeWindow
+        precondition(home.canOfferUpdate)
+        home.setUpdating(true)
+        precondition(!home.canOfferUpdate && !home.standardWindowButton(.closeButton)!.isEnabled)
+        for id in ["cleanup", "demo", "schedule", "language", "access", "folder", "updates", "stop"] {
+            precondition(!button(home.contentView!, id: id)!.isEnabled)
+        }
+        home.setUpdating(false)
+        precondition(home.canOfferUpdate && home.standardWindowButton(.closeButton)!.isEnabled)
         cancelPanel("schedule")
         cancelPanel("access")
         cancelPanel("cleanup")
