@@ -1,39 +1,48 @@
 # Desktop Cleaner
 
-[По-русски](README.ru.md)
+[Русский](README.ru.md) · **macOS 13+** · Apple silicon & Intel · [Release notes](https://github.com/AntonSh25/desktop-cleaner/releases/latest)
 
-A pixel-art grandpa walks onto your Mac desktop, casts a fishing line, and reels your screenshots into the Trash. Call him in when the desktop gets crowded, or give him a regular time to make his rounds.
+Grandpa fishes screenshots off your Mac desktop and drops them in the Trash. Review the list yourself or give him a daily fishing time. He stays behind your windows while you work.
 
-**Who would you put on your desktop?** Draw your cat or ask an AI agent to invent a character. In the demo, your creation walks on screen and makes a mock icon disappear with a wave.
+![Grandpa reels a screenshot into the Trash](docs/cleanup-demo.gif)
 
-![Grandpa catches a screenshot icon and drops it in his bucket](docs/cleanup-demo.gif)
+## Install with one command
 
-## Install on macOS
+Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.7.0 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.0) and builds the app on your Mac.
 
-**[Download Desktop Cleaner 1.6.1 for Mac](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.1/Desktop-Cleaner.dmg)** · [SHA-256 checksum](https://github.com/AntonSh25/desktop-cleaner/releases/download/v1.6.1/SHA256SUMS.txt)
-
-macOS 13 or later · Apple silicon and Intel
-
-1. Open the DMG and drag the app to Applications. For updates, quit first and replace your existing copy in its original folder, including `~/Applications` for Terminal installs.
-2. Launch the installed copy. This independent build is ad-hoc signed without Developer ID or Apple notarization. If macOS cannot verify the developer, check the source and follow [Apple’s instructions](https://support.apple.com/102445) only for a trusted copy. Stop if macOS reports damage or malware.
-3. Choose **Play** to try the animation with mock icons. After updating, review **Permissions…** and the schedule.
-
-To build locally, use Xcode 15+ or matching Command Line Tools. The [installer](install.sh) builds tag v1.6.1 into `~/Applications` without administrator access. Review the script before running it.
+Copy the whole line, paste it into Terminal with **⌘ V** and press **Return**.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh -o install-desktop-cleaner.sh
-less install-desktop-cleaner.sh
-bash install-desktop-cleaner.sh
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.0/install.sh) && /bin/bash -c "$dc")
 ```
+
+**If Apple asks to install Command Line Tools**, choose **Install** and review the license. Keep Terminal open. The installer waits up to an hour and continues automatically when the tools are ready. Full Xcode is optional.
+
+![Installation guide. Paste the command, approve Apple’s tools if prompted, then choose Play demo in Desktop Cleaner.](docs/install-en.gif)
+
+**When Grandpa appears**, click **Play demo**. The demo uses pretend icons and leaves your files alone. The app lives in `~/Applications`. Daily cleanup starts off.
+
+<details>
+<summary>Updating, cancelling or having trouble?</summary>
+
+- **Update** — quit Desktop Cleaner and use the command above. If you previously installed in `/Applications`, disable the old schedule before switching. Open the new copy in `~/Applications`, check permissions and save the schedule there.
+- **Cancelled Apple's dialog?** Press **Control-C** in Terminal to stop waiting. If installation times out, finish installing [Apple’s tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools), then repeat the command.
+- **No dialog or compiler error?** Check Software Update for Command Line Tools. If you use full Xcode, open it and finish setup. If macOS reports malware or damage, stop and [review Apple’s advice](https://support.apple.com/102445).
+- **Trust** — this independent build is signed locally, without Developer ID or notarization. The installer does not disable macOS security or grant itself access to your desktop.
+
+</details>
 
 ## Clean your desktop
 
-![Desktop Cleaner window](docs/window-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/window-en-dark.png">
+  <img src="docs/window-en.png" alt="Screenshot review, demo and daily schedule" width="540">
+</picture>
 
 **Review screenshots…** lists matching files before you confirm a move to Trash. Selection uses a dated Russian or English screenshot name, like `Screenshot 2026-11-24 at 12.34.56.png`. A renamed file can also match. Only regular PNG files directly on the Desktop qualify. Hidden files, folders, symbolic links and files changed since review are skipped.
 
 - **Visible icons** is the default. Grandpa checks Finder icon positions and needs both Desktop and Accessibility permissions. **Permissions…** checks these without moving files.
-- **Match by name** includes every match, even in stacks. It requires Desktop access only. Enable it separately for manual and daily cleanup.
+- **All listed files, including stacks** includes every match, even in stacks. It requires Desktop access only. Enable it separately for manual and daily cleanup.
 
 Manual and scheduled cleanup animate behind your windows, on the exposed desktop. Only the demo plays in front of other apps.
 
@@ -67,7 +76,7 @@ Put three files directly inside the new subfolder:
 Use a transparent background for both poses. Each image must be a single-frame PNG, at most 256 × 256 pixels and 512 KiB. Check the JSON, image format, dimensions and file sizes. Tell me the absolute path you installed the character to and the name to select in the app.
 ```
 
-Return to Desktop Cleaner, select your character by name and click **Play**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard** or **Grandpa**.
+Return to Desktop Cleaner, select your character by name and click **Play demo**. **Characters folder…** opens the installation folder in Finder. To try it before making a character, select the built-in **Wizard** or **Grandpa**.
 
 Drawing by hand? A single pose needs only `character.json` and `sprite.png`. Omit `castingFrame` for that version. At startup the app loads up to 32 valid folders in name order and skips symbolic links. To remove a character, delete its folder and reopen the app. To share one, submit its folder under `Examples/Characters/` in a pull request with the artist credit and artwork license.
 
@@ -79,5 +88,4 @@ Drawing by hand? A single pose needs only `character.json` and `sprite.png`. Omi
 bash test.sh
 bash build.sh
 bash Tests/install.sh
-bash package.sh
 ```

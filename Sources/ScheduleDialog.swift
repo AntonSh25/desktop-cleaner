@@ -38,7 +38,7 @@ final class ScheduleDialog: NSObject {
 
         alert.alertStyle = .informational
         alert.messageText = language.text("Cleanup Schedule", "Расписание уборки")
-        alert.informativeText = language.text("Moves matching desktop PNGs to Trash daily, including after sleep or a late login. By default only visible Finder icons are moved. Matching by name includes all matching files without Accessibility.", "Дед перемещает PNG-снимки в Корзину каждый день, в том числе после сна или позднего входа. Обычно он берёт только видимые значки Finder. Режим по имени охватывает все подходящие файлы без доступа к значкам.")
+        alert.informativeText = language.text("Grandpa moves screenshots to the Trash without asking each day. If your Mac is asleep, he can catch up later that day. Choose name matching to include hidden stacks without Accessibility.", "Дед перенесёт снимки в Корзину без подтверждения. Если Mac спит, дед может прийти после пробуждения в тот же день. По умолчанию он берёт только видимые значки. Для уборки по имени «Универсальный доступ» не нужен.")
         if let notice { alert.informativeText += "\n\n\(notice)" }
         alert.accessoryView = controls
         alert.addButton(withTitle: language.text("Save", "Сохранить"))

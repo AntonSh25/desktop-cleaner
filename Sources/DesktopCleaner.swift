@@ -137,8 +137,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         }
         home = panel
         panel.summary.stringValue = language.text(
-            "Review the list before moving screenshots to the Trash. You can put them back in Finder.",
-            "Перед уборкой вы увидите список снимков. Их можно вернуть из Корзины через Finder.")
+            "You’ll see a list before anything moves to the Trash.",
+            "Сначала проверьте список. Перенос в Корзину нужно подтвердить.")
         refreshSchedule()
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -173,11 +173,12 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         if let date = defaults.object(forKey: "dailyStart") as? Date, let message = defaults.string(forKey: "dailyResult") {
             home.history.stringValue = DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short) + " · " + message
         } else {
-            home.history.stringValue = language.text("No scheduled runs yet.", "Запусков по расписанию пока не было.")
+            home.history.stringValue = language.text("You can quit the app after setting a time.", "После настройки приложение можно закрыть. Дед придёт сам.")
         }
         if case .scheduled = config, (try? scheduler.byName()) == false, !finder.hasAccess {
             home.history.stringValue = language.text("Finder icons unavailable · check Permissions. ", "Нет доступа к значкам. Нажмите «Доступы». ") + home.history.stringValue
         }
+        home.next.toolTip = home.next.stringValue
         home.history.toolTip = home.history.stringValue
     }
 
@@ -266,7 +267,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         names.textContainerInset = NSSize(width: 4, height: 6)
         names.string = items.map(\.label).joined(separator: "\n")
         list.documentView = names
-        let named = NSButton(checkboxWithTitle: language.text("Include icons hidden in stacks", "Включить снимки внутри стопок"), target: nil, action: nil)
+        let named = NSButton(checkboxWithTitle: language.text("All listed files, including stacks", "Все из списка, включая стопки"), target: nil, action: nil)
         named.identifier = .init("matchByName")
         let controls = NSStackView(views: [list, named])
         controls.orientation = .vertical
@@ -394,16 +395,23 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         menu.addItem(status)
         status.isEnabled = false
         menu.addItem(.separator())
-        stopItem.title = language.text("Stop Cleanup", "Остановить уборку")
+        stopItem.title = demo ? language.text("Stop Demo", "Остановить демо")
+                              : language.text("Stop Cleanup", "Остановить уборку")
+        stopItem.image = NSImage(systemSymbolName: "stop.circle", accessibilityDescription: nil)
         stopItem.action = #selector(stop)
         stopItem.target = self
         menu.addItem(stopItem)
-        soundItem.title = language.text("Grunts", "Ворчание")
+        soundItem.title = language.text("Grandpa’s voice", "Ворчание деда")
+        soundItem.image = NSImage(systemSymbolName: "speaker.wave.2", accessibilityDescription: nil)
         soundItem.action = #selector(toggleSound)
         soundItem.target = self
         soundItem.state = soundEnabled ? .on : .off
         if !scene.wizard { menu.addItem(soundItem) }
-        menu.addItem(withTitle: language.text("Quit", "Выйти"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        menu.addItem(.separator())
+        let quit = menu.addItem(withTitle: language.text("Quit Desktop Cleaner", "Выйти из Desktop Cleaner"),
+                                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = PixelArt.menuIcon()
         statusItem.button?.toolTip = DesktopCleaner.name

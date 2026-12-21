@@ -1,9 +1,17 @@
-**macOS 13+ · Apple silicon & Intel** · [По-русски](https://github.com/AntonSh25/desktop-cleaner/blob/main/README.ru.md)
+**macOS 13+ · Apple silicon & Intel** · [По-русски](https://github.com/AntonSh25/desktop-cleaner/blob/v1.7.0/README.ru.md)
 
-* Manual and scheduled cleanup now animate on the desktop, behind your apps. The fishing line, file labels and character stay out of your work.
-* The Play button still previews the animation in front of your windows.
-* Fixed installation from source with the Bash version included in macOS.
+Grandpa has a new lakeside home. Review your screenshots first, preview a character without touching files, or choose a daily cleanup time. The window follows your Mac’s light or dark appearance.
 
-Download **Desktop-Cleaner.dmg**, drag Desktop Cleaner into Applications and open it from there. When updating, quit first and replace your existing copy in its original folder. Check your schedule and permissions after updating.
+## Install or update
 
-This independent build is ad-hoc signed, without Developer ID or Apple notarization. macOS may block first launch. Only if you trust the download, follow [Apple’s instructions](https://support.apple.com/102445). Source builds and a SHA-256 checksum are also available.
+Quit any running copy. Review the [installer](https://github.com/AntonSh25/desktop-cleaner/blob/v1.7.0/install.sh), then paste this line into Terminal and press Return.
+
+```sh
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.0/install.sh) && /bin/bash -c "$dc")
+```
+
+If macOS asks for Command Line Tools, choose **Install** and review Apple's license. Leave Terminal open. The script resumes when the tools are ready, builds the app locally in `~/Applications` and opens it. Try **Play demo** with pretend icons first.
+
+![One-command installation](https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.0/docs/install-en.gif)
+
+This release adds automatic waiting for Apple’s tools and illustrated installation guides in English and Russian. [See the guide](https://github.com/AntonSh25/desktop-cleaner/blob/v1.7.0/README.md#install-with-one-command) for timeouts and moving an existing schedule to the new copy.

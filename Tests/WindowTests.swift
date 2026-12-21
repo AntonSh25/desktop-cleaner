@@ -25,6 +25,11 @@ struct WindowTests {
         func snapshot(_ name: String) throws {
             let view = window.contentView!
             view.layoutSubtreeIfNeeded()
+            for id in ["cleanup", "demo", "schedule", "language", "access", "folder"] {
+                let control = button(view, id: id)!
+                precondition(view.bounds.contains(control.frame) && !control.isHidden && control.isEnabled)
+                precondition(control.title.size(withAttributes: [.font: control.font ?? NSFont.systemFont(ofSize: 14)]).width < control.frame.width)
+            }
             let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
             view.cacheDisplay(in: view.bounds, to: rep)
             try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: ".build/\(name).png"))
@@ -52,15 +57,24 @@ struct WindowTests {
         precondition(survivors.count == 12)
         precondition(button(window.contentView!, id: "access") != nil)
         window.appearance = NSAppearance(named: .aqua)
-        try snapshot("home")
+        let first = button(window.contentView!, id: "demo")!.title == "Play demo" ? "en" : "ru"
+        try snapshot("home-\(first)-light")
+        window.appearance = NSAppearance(named: .darkAqua)
+        try snapshot("home-\(first)-dark")
         click("language")
         window = app.windows.first { $0.title == "Desktop Cleaner" && $0.isVisible }!
         window.appearance = NSAppearance(named: .darkAqua)
-        try snapshot("translated")
+        let second = button(window.contentView!, id: "demo")!.title == "Play demo" ? "en" : "ru"
+        precondition(first != second)
+        try snapshot("home-\(second)-dark")
+        window.appearance = NSAppearance(named: .aqua)
+        try snapshot("home-\(second)-light")
         click("language")
         window = app.windows.first { $0.title == "Desktop Cleaner" && $0.isVisible }!
         click("demo")
         precondition(window.isVisible && !button(window.contentView!, id: "demo")!.isEnabled)
+        precondition(button(window.contentView!, id: "cleanup")!.isHidden)
+        precondition(!button(window.contentView!, id: "stop")!.isHidden)
         cleaner.applicationDidChangeScreenParameters(Notification(name: NSApplication.didChangeScreenParametersNotification))
         let deadline = Date().addingTimeInterval(60)
         while button(window.contentView!, id: "demo")?.isEnabled == false && Date() < deadline {
