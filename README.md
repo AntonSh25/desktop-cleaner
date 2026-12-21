@@ -8,12 +8,12 @@ Grandpa fishes screenshots off your Mac desktop and drops them in the Trash. Rev
 
 ## Install with one command
 
-Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.7.0 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.0) and builds the app on your Mac.
+Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.7.1 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.1) and builds the app on your Mac.
 
 Copy the whole line, paste it into Terminal with **⌘ V** and press **Return**.
 
 ```sh
-(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.0/install.sh) && /bin/bash -c "$dc")
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.1/install.sh) && /bin/bash -c "$dc")
 ```
 
 **If Apple asks to install Command Line Tools**, choose **Install** and review the license. Keep Terminal open. The installer waits up to an hour and continues automatically when the tools are ready. Full Xcode is optional.

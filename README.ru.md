@@ -8,12 +8,12 @@
 
 ## Установка одной командой
 
-Нажмите **⌘ Пробел**, введите **Терминал** и нажмите **Return**. Перед запуском посмотрите [код установщика](install.sh). Он скачает [исходники версии 1.7.0](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.0) и соберёт приложение на вашем Mac.
+Нажмите **⌘ Пробел**, введите **Терминал** и нажмите **Return**. Перед запуском посмотрите [код установщика](install.sh). Он скачает [исходники версии 1.7.1](https://github.com/AntonSh25/desktop-cleaner/tree/v1.7.1) и соберёт приложение на вашем Mac.
 
 Скопируйте всю строку, вставьте её в Терминал через **⌘ V** и нажмите **Return**.
 
 ```sh
-(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.0/install.sh) && /bin/bash -c "$dc")
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.7.1/install.sh) && /bin/bash -c "$dc")
 ```
 
 **Если Apple предложит установить Command Line Tools**, нажмите **«Установить»** и ознакомьтесь с условиями. Оставьте Терминал открытым. Установщик подождёт до часа и сам продолжит, когда инструменты будут готовы. Полный Xcode не требуется.
