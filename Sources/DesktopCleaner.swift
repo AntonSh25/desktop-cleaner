@@ -253,6 +253,8 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
         window.backgroundColor = .clear
         window.isOpaque = false
         window.hasShadow = false
+        // Every character and effect shares the same desktop-only window.
+        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         window.ignoresMouseEvents = true
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
     }
@@ -385,9 +387,6 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
 
     private func beginSession(demo: Bool, reviewed: [WorkItem]? = nil) {
         prepareOverlay()
-        // One window is reused, including when a cleanup follows a foreground demo.
-        let desktop = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-        window.level = demo ? .floating : desktop
         if !demo {
             do {
                 let root = CharacterPack.directory.deletingLastPathComponent()
@@ -405,7 +404,7 @@ final class CleanerApp: NSObject, NSApplicationDelegate {
             }
         }
         home?.setBusy(true)
-        home?.summary.stringValue = demo ? language.text("Demo · Your files are safe.", "Идёт демо. Ваши файлы останутся на месте.")
+        home?.summary.stringValue = demo ? language.text("Demo on the desktop. Move windows aside to see it.", "Демо на рабочем столе. Сдвиньте окна, чтобы увидеть героя.")
                                         : language.text("Cleaning up…", "Идёт уборка…")
         if statusItem != nil {
             statusItem.menu?.removeAllItems()

@@ -8,12 +8,12 @@ Grandpa fishes screenshots off your Mac desktop and drops them in the Trash. Rev
 
 ## Install with one command
 
-Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.8.0 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.8.0) and builds the app on your Mac.
+Press **⌘ Space**, type **Terminal** and press **Return**. Review the [installer](install.sh) before running it. It downloads the [1.8.1 source](https://github.com/AntonSh25/desktop-cleaner/tree/v1.8.1) and builds the app on your Mac.
 
 Copy the whole line, paste it into Terminal with **⌘ V** and press **Return**.
 
 ```sh
-(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.8.0/install.sh) && /bin/bash -c "$dc")
+(dc=$(curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.8.1/install.sh) && /bin/bash -c "$dc")
 ```
 
 **If Apple asks to install Command Line Tools**, choose **Install** and review the license. Keep Terminal open. The installer waits up to an hour and continues automatically when the tools are ready. Full Xcode is optional.
@@ -50,7 +50,7 @@ The app checks GitHub on interactive launch at most once a day. You can turn thi
 - **Visible icons** is the default. Grandpa checks Finder icon positions and needs both Desktop and Accessibility permissions. **Permissions…** checks these without moving files.
 - **All listed files, including stacks** includes every match, even in stacks. It requires Desktop access only. Enable it separately for manual and daily cleanup.
 
-Manual and scheduled cleanup animate behind your windows, on the exposed desktop. Only the demo plays in front of other apps.
+All characters, fishing lines and labels stay behind your windows during demos and cleanup. Move a window aside to see the desktop.
 
 Use **Stop** to interrupt a run. Restore moved files via Finder → Trash → Put Back. Mute sound in the menu bar during a run. The window stays open after manual runs.
 

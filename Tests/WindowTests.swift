@@ -34,6 +34,17 @@ struct WindowTests {
             view.cacheDisplay(in: view.bounds, to: rep)
             try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: ".build/\(name).png"))
         }
+        func verifyDesktopLayer() {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            let scene = app.windows.first { $0.isVisible && $0.contentView is DesktopScene }!
+            let icons = Int(CGWindowLevelForKey(.desktopIconWindow))
+            precondition(scene.ignoresMouseEvents && scene.frame.intersects(window.frame))
+            precondition(scene.level.rawValue > icons && scene.level.rawValue < window.level.rawValue,
+                         "Character overlay must sit above desktop icons and behind ordinary windows")
+            let ordered = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
+            let ids = ordered.compactMap { $0[kCGWindowNumber as String] as? Int }
+            precondition(ids.firstIndex(of: window.windowNumber)! < ids.firstIndex(of: scene.windowNumber)!)
+        }
         func cancelPanel(_ id: String) {
             let timer = Timer(timeInterval: 0.4, repeats: false) { _ in
                 MainActor.assumeIsolated {
@@ -81,6 +92,7 @@ struct WindowTests {
         click("language")
         window = app.windows.first { $0.title == "Desktop Cleaner" && $0.isVisible }!
         click("demo")
+        verifyDesktopLayer()
         precondition(window.isVisible && !button(window.contentView!, id: "demo")!.isEnabled)
         precondition(button(window.contentView!, id: "cleanup")!.isHidden)
         precondition(!button(window.contentView!, id: "stop")!.isHidden)
@@ -92,11 +104,11 @@ struct WindowTests {
         precondition(window.isVisible && button(window.contentView!, id: "demo")!.isEnabled)
         (window as! HomeWindow).picker.selectItem(at: 1)
         click("demo")
+        verifyDesktopLayer()
         click("stop")
         RunLoop.main.run(until: Date().addingTimeInterval(5))
         precondition(window.isVisible && button(window.contentView!, id: "demo")!.isEnabled)
-        // The same overlay is reused after a demo. Drive a real cleanup of the
-        // fixture directory and check its actual order against our normal window.
+        // Check the same window ordering during cleanup of the fixture directory.
         let confirm = Timer(timeInterval: 0.4, repeats: false) { _ in
             MainActor.assumeIsolated {
                 button(app.modalWindow!.contentView!, id: "matchByName")!.state = .on
@@ -105,20 +117,12 @@ struct WindowTests {
         }
         RunLoop.main.add(confirm, forMode: .modalPanel)
         click("cleanup")
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        let scene = app.windows.first { $0.isVisible && $0.contentView is DesktopScene }!
-        let icons = Int(CGWindowLevelForKey(.desktopIconWindow))
-        precondition(scene.ignoresMouseEvents && scene.frame.intersects(window.frame))
-        precondition(scene.level.rawValue > icons && scene.level.rawValue < window.level.rawValue,
-                     "Cleanup overlay must sit above desktop icons and behind ordinary windows")
-        let ordered = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
-        let ids = ordered.compactMap { $0[kCGWindowNumber as String] as? Int }
-        precondition(ids.firstIndex(of: window.windowNumber)! < ids.firstIndex(of: scene.windowNumber)!)
+        verifyDesktopLayer()
         click("stop")
         RunLoop.main.run(until: Date().addingTimeInterval(2))
         let remaining = try DesktopPNG.list(in: root)
         precondition(remaining.count == 12)
-        print("Verified cleanup behind the overlapping window, above Finder icons")
+        print("Verified both demos and cleanup behind the overlapping window, above Finder icons")
         window.miniaturize(nil)
         _ = cleaner.applicationShouldHandleReopen(app, hasVisibleWindows: false)
         precondition(window.isVisible && !window.isMiniaturized)
