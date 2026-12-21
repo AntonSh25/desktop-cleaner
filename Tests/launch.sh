@@ -18,6 +18,38 @@ cleanup() {
 }
 trap cleanup EXIT
 "$exe" --install
+if [[ "${1:-}" == --login ]]; then
+    domain=gui/$(id -u)
+    service="$domain/$label"
+    plist="$root/$label.plist"
+    wait_for_exit() {
+      for n in {1..45}; do
+        status=$(launchctl print "$service")
+        if grep -q 'state = not running' <<< "$status" && grep -q 'last exit code = 0' <<< "$status"; then return; fi
+        sleep 1
+      done
+      echo "$status" | head -35
+      exit 1
+    }
+    wait_for_exit
+    launchctl bootout "$service"
+    # Simulate login after a missed event without changing the Mac clock.
+    date_stamp=$(date -v-1d +%Y%m%d)2359
+    plutil -replace StartCalendarInterval.Hour -integer 0 "$plist"
+    plutil -replace StartCalendarInterval.Minute -integer 0 "$plist"
+    touch -t "$date_stamp" "$plist"
+    launchctl bootstrap "$domain" "$plist"
+    wait_for_exit
+    "$exe" --verify
+    echo "Caught up on simulated late login"
+    launchctl bootout "$service"
+    printf new > "$root/Fixture/Screenshot 2026-12-21.png"
+    launchctl bootstrap "$domain" "$plist"
+    wait_for_exit
+    test -f "$root/Fixture/Screenshot 2026-12-21.png"
+    echo "Second login left new screenshot intact"
+    exit 0
+fi
 if [[ "${1:-}" == --window ]]; then
     "$exe" --hold &
     holder=$!

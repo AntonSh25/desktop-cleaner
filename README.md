@@ -21,7 +21,7 @@ macOS 13 or later · Apple silicon and Intel
 To build locally, use Xcode 15+ or matching Command Line Tools. The [installer](install.sh) builds tag v1.6.0 into `~/Applications` without administrator access. Review the script before running it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.6.0/install.sh -o install-desktop-cleaner.sh
+curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh -o install-desktop-cleaner.sh
 less install-desktop-cleaner.sh
 bash install-desktop-cleaner.sh
 ```

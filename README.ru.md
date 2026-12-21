@@ -21,7 +21,7 @@ macOS 13 и новее · Apple silicon и Intel
 Можно собрать приложение самостоятельно с Xcode 15+ или соответствующими Command Line Tools. [Скрипт](install.sh) собирает тег v1.6.0 в `~/Applications` без прав администратора. Сначала просмотрите его содержимое.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/v1.6.0/install.sh -o install-desktop-cleaner.sh
+curl -fsSL https://raw.githubusercontent.com/AntonSh25/desktop-cleaner/main/install.sh -o install-desktop-cleaner.sh
 less install-desktop-cleaner.sh
 bash install-desktop-cleaner.sh
 ```

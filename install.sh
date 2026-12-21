@@ -3,7 +3,7 @@ set -euo pipefail
 
 install_desktop_cleaner() (
     local version=1.6.0
-    local revision="refs/tags/v$version"
+    local revision=c30d31755e176a6472a1f9cabe33b53b03597501
     local source_url="https://codeload.github.com/AntonSh25/desktop-cleaner/tar.gz/$revision"
     local directory="${DESKTOP_CLEANER_INSTALL_DIR:-$HOME/Applications}"
     local target="$directory/Desktop Cleaner.app"
@@ -28,7 +28,7 @@ install_desktop_cleaner() (
         checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
         cp -R "$checkout"/{Sources,Resources,Info.plist,build.sh,make-icon.sh} "$source/"
     else
-        echo "Downloading Desktop Cleaner $version…"
+        echo "Downloading Desktop Cleaner ${version}..."
         curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 "$source_url" -o "$stage/source.tar.gz"
         tar -xzf "$stage/source.tar.gz" --strip-components 1 -C "$source"
     fi
